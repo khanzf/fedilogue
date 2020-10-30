@@ -21,6 +21,7 @@ import (
 
 const (
 	NEW_INSTANCE =			0
+	INSTANCE_ERROR =		-1
 	CLIENT_ISSUE =			600
 	ONION_PROTOCOL =		601
 	UNMARSHAL_ERROR	=		602
@@ -67,10 +68,10 @@ type ReportInstance struct {
 
 // Instance's new min_id value
 type RunningInstance struct {
-	endpoint		string `json:"endpoint"`
-	software		string `json:"software"`
-	min_id			string
-	status			int `json:"status"`
+	Endpoint		string `json:"endpoint"`
+	Software		string `json:"software"`
+	Min_id			string
+	Status			int `json:"status"`
 }
 
 type NodeInfoSoftware struct {
@@ -90,13 +91,14 @@ type CommandMap struct {
 type ResponseBack struct {
 	Type			string `json:"Type"`
 	Message			string `json:"Message"`
-	RunningInstances	RunningInstance `json:"RunningInstances"`
+	RunningInstances	[]RunningInstance `json:"RunningInstances"`
 }
 
 func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, reportInstanceChan chan ReportInstance) {
 
 	sizebyte := make([]byte, 4)
 	var commandmap CommandMap
+	var responseback ResponseBack
 	n, err := io.ReadFull(commandClient, sizebyte)
 	if n != 4 {
 		fmt.Println("Did not read 4 bytes, failure.")
@@ -119,19 +121,50 @@ func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, r
 	switch commandmap.Type {
 	case "status":
 		fmt.Println("Status")
-		for _, runninginstance := range *runninginstances {
-			fmt.Println(runninginstance)
-		}
+		responseback.Message = "Ok"
 	case "add":
 		fmt.Println("Add instance: " + commandmap.Endpoint)
 		var q ReportInstance
 		q.from = ""
 		q.endpoint = commandmap.Endpoint
 		q.status = NEW_INSTANCE
+
 		reportInstanceChan <- q
+
+		responseback.Message = "Added " + commandmap.Endpoint
+	case "suspend":
+		fmt.Println("Suspend")
+	case "resume":
+		fmt.Println("Resume")
 	default:
 		fmt.Println("Something else")
 	}
+
+
+	responseback.Type = "status"
+	responseback.RunningInstances = *runninginstances
+
+	fmt.Println(responseback)
+
+	responsebytes, err := json.Marshal(responseback)
+	if err != nil {
+		fmt.Println("Error: ", err)
+		os.Exit(1)
+	}
+
+	n = len(responsebytes)
+	binary.LittleEndian.PutUint32(sizebyte, uint32(n))
+
+	fmt.Println(sizebyte)
+	commandClient.Write(sizebyte)
+
+	responsebyte, err := json.Marshal(responseback)
+	if err != nil {
+		fmt.Println("Error response back: ", err)
+		os.Exit(1)
+	}
+
+	commandClient.Write(responsebyte)
 
 	commandClient.Close()
 }
@@ -268,8 +301,8 @@ func DeferPollRun(pollmessage PollMessage, runninginstances *[]RunningInstance, 
 	var min_id string
 
 	for _, runninginstance := range *runninginstances {
-		if runninginstance.endpoint == pollmessage.from {
-			min_id = runninginstance.min_id
+		if runninginstance.Endpoint == pollmessage.from {
+			min_id = runninginstance.Min_id
 			break
 		}
 	}
@@ -309,12 +342,20 @@ func NewInstance(endpoint string, runninginstances *[]RunningInstance, reportIns
 	var nodeinfo NodeInfo
 	// Check node type
 	GetNodeInfo(endpoint, &nodeinfo)
+	if nodeinfo.Software.Name == "" {
+		fmt.Println("was blank: ", nodeinfo.Software.Name)
+		var q ReportInstance
+		q.from = ""
+		q.endpoint = endpoint
+		q.status = INSTANCE_ERROR
+		reportInstanceChan <- q
+	}
 
 	if endpoint == "" {
 		return
 	}
 	for _, runninginstance := range *runninginstances {
-		if runninginstance.endpoint == endpoint {
+		if runninginstance.Endpoint == endpoint {
 			return
 		}
 	}
@@ -375,9 +416,10 @@ func writePost(pool *pgxpool.Pool, reportpost ReportPost) {
 }
 
 func SuspendInstance(suspendinstance ReportInstance, runninginstances *[]RunningInstance) {
-	for _, runninginstance := range *runninginstances {
-		if runninginstance.endpoint == suspendinstance.endpoint {
-			runninginstance.status = suspendinstance.status
+	for i, runninginstance := range *runninginstances {
+		if runninginstance.Endpoint == suspendinstance.endpoint {
+			fmt.Println("Updated status to ", suspendinstance.status)
+			(*runninginstances)[i].Status = suspendinstance.status
 			return
 		}
 	}
@@ -427,8 +469,8 @@ func main() {
 				go handleClient(c, &runninginstances, reportInstanceChan)
 			case p := <-pollMessageChan:		// A poller ended
 				for i, runninginstance := range runninginstances {
-					if runninginstance.endpoint == p.from {
-						runninginstances[i].min_id = p.min_id
+					if runninginstance.Endpoint == p.from {
+						runninginstances[i].Min_id = p.min_id
 					}
 				}
 				go DeferPollRun(p, &runninginstances, reportInstanceChan, reportPostChan, pollMessageChan)
@@ -438,6 +480,7 @@ func main() {
 				if w.status == NEW_INSTANCE {
 					NewInstance(w.endpoint, &runninginstances, reportInstanceChan, reportPostChan, pollMessageChan)
 				} else {
+					fmt.Println("Error here failure ", w.status)
 					SuspendInstance(w, &runninginstances)
 				}
 			}

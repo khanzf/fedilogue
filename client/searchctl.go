@@ -7,11 +7,25 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"io"
 )
 
 type CommandMap struct {
 	Type		string `json:"Type"`
 	Endpoint	string `json:"Endpoint"`
+}
+
+type RunningInstance struct {
+	Endpoint		string `json:"endpoint"`
+	Software		string `json:"software"`
+	Min_id			string
+	Status			int `json:"status"`
+}
+
+type ResponseBack struct {
+	Type			string `json:"Type"`
+	Message			string `json:"Message"`
+	RunningInstances	[]RunningInstance `json:"RunningInstances"`
 }
 
 func main() {
@@ -28,6 +42,7 @@ func main() {
 	/* Condition verification */
 	totalflags := 0
 	var commandMap CommandMap
+	var responseback ResponseBack
 
 	if *shutdownPtr == true {
 		totalflags++
@@ -68,9 +83,34 @@ func main() {
 		fmt.Println(err)
 		return
 	}
-	a := make([]byte, 4)
-	i := len(commandByte)
-	binary.LittleEndian.PutUint32(a, uint32(i))
-	c.Write(a)
+	sizebytes := make([]byte, 4)
+	b := len(commandByte)
+
+	// Send the request
+	binary.LittleEndian.PutUint32(sizebytes, uint32(b))
+	c.Write(sizebytes)
 	c.Write(commandByte)
+
+	// Read the response
+	n, err := io.ReadFull(c, sizebytes)
+	if err != nil || n != 4 {
+		fmt.Println("err", err, n)
+	}
+	jsonsize := int(binary.LittleEndian.Uint32(sizebytes))
+	responsebytes := make([]byte, jsonsize)
+	n, err = io.ReadFull(c, responsebytes)
+	err = json.Unmarshal(responsebytes, &responseback)
+	if err != nil {
+		fmt.Println("Unmarshal error", err)
+	}
+
+	switch commandMap.Type {
+	case "add":
+		fmt.Println("Add instance")
+	case "status":
+		fmt.Println("Status:" + responseback.Message)
+		for x, runninginstance := range responseback.RunningInstances {
+			fmt.Println("ID:", x, runninginstance.Endpoint, runninginstance.Status)
+		}
+	}
 }
