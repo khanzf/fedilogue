@@ -20,6 +20,7 @@ type RunningInstance struct {
 	Software		string `json:"software"`
 	Min_id			string
 	Status			int `json:"status"`
+	LastRun			string `json:"lastrun"`
 }
 
 type ResponseBack struct {
@@ -110,7 +111,7 @@ func main() {
 	case "status":
 		fmt.Println("Status:" + responseback.Message)
 		for x, runninginstance := range responseback.RunningInstances {
-			fmt.Println("ID:", x, runninginstance.Endpoint, runninginstance.Status)
+			fmt.Println("ID:", x, runninginstance.Endpoint, runninginstance.Status, runninginstance.LastRun)
 		}
 	}
 }

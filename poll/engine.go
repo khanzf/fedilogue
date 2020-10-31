@@ -70,6 +70,7 @@ type RunningInstance struct {
 	Software		string `json:"software"`
 	Min_id			string
 	Status			int `json:"status"`
+	LastRun			string `json:"lastrun"`
 }
 
 type NodeInfoSoftware struct {
@@ -345,7 +346,7 @@ func NewInstance(endpoint string, runninginstances *[]RunningInstance, instanceR
 		}()
 	}
 
-	newinstance := RunningInstance{endpoint, "", "", NEW_INSTANCE}
+	newinstance := RunningInstance{endpoint, "", "", NEW_INSTANCE, "QUEUED"}
 	*runninginstances = append(*runninginstances, newinstance)
 
 	if nodeinfo.Software.Name == "pleroma" || nodeinfo.Software.Name == "mastodon" {
@@ -467,6 +468,7 @@ func engine() {
 					if runninginstance.Endpoint == w.endpoint {
 						runninginstances[i].Min_id = w.min_id
 						runninginstances[i].Status = w.status
+						runninginstances[i].LastRun = time.Now().Format("2006.01.02-15:04:05")
 					}
 				}
 				go DeferPollRun(w, &runninginstances, instanceReportChan, reportPostChan)
