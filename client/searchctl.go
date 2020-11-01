@@ -109,9 +109,21 @@ func main() {
 	case "add":
 		fmt.Println("Add instance")
 	case "status":
-		fmt.Println("Status:" + responseback.Message)
-		for x, runninginstance := range responseback.RunningInstances {
-			fmt.Println("ID:", x, runninginstance.Endpoint, runninginstance.Status, runninginstance.LastRun)
+		for _, runninginstance := range responseback.RunningInstances {
+			if runninginstance.Status == 0 {
+				fmt.Fprintf(os.Stdout, "New\t")
+			} else if runninginstance.Status == 200 {
+				fmt.Fprintf(os.Stdout, "Running\t")
+			} else if runninginstance.Status == 602 {
+				fmt.Fprintf(os.Stdout, "BadInstance")
+			} else {
+				fmt.Fprintf(os.Stdout, "%d\t", runninginstance.Status)
+			}
+			fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+			if runninginstance.LastRun == "Queued" {
+				fmt.Fprintf(os.Stdout, "\t\t")
+			}
+			fmt.Fprintf(os.Stdout, "%s\n", runninginstance.Endpoint)
 		}
 	}
 }
