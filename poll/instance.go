@@ -37,7 +37,7 @@ func StartInstancePoll(instancereport InstanceReport, reportPostChan chan Report
 
 	// Only placing this here to later have the option of using
 	// an HTTP client via a SOCKS5 Tor proxy
-	if strings.Contains(instancereport.endpoint, ".onion") == true {
+	if strings.Contains(instancereport.endpoint, ".onion") {
 		instanceReportChan <- InstanceReport{instancereport.endpoint, ONION_PROTOCOL, "", 0}
 		return
 	}
@@ -48,11 +48,13 @@ func StartInstancePoll(instancereport InstanceReport, reportPostChan chan Report
 		instanceReportChan <- InstanceReport{instancereport.endpoint, CLIENT_ISSUE, "", 0}
 		return
 	}
-
 	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		instanceReportChan <- InstanceReport{instancereport.endpoint, BAD_RESPONSE, "", 0}
+		return
+	}
 	err = json.Unmarshal(body, &newposts)
 	if err != nil {
-//		instanceReportChan <- InstanceReport{instancereport.endpoint, resp.StatusCode, "", 0}
 		instanceReportChan <- InstanceReport{instancereport.endpoint, BAD_RESPONSE, "", 0}
 		return
 	}
@@ -147,7 +149,6 @@ func NewInstance(endpoint string, runninginstances *[]RunningInstance, instanceR
 			q.endpoint = endpoint
 			q.status = BAD_NODEINFO
 			instanceReportChan <- q
-			return
 		}()
 	}
 

@@ -90,6 +90,8 @@ func engine() {
 	}
 	defer l.Close()
 
+	x := 0
+
 	commandClient := make(chan net.Conn)
 
 	go func(l net.Listener) {
@@ -112,6 +114,8 @@ func engine() {
 			go writePost(pool, v)
 		case w := <-instanceReportChan:		// Start or suspend instance
 			if w.status == NEW_INSTANCE {
+				fmt.Println("The instance: ", x, ", ", len(runninginstances))
+				x = x + 1
 				NewInstance(w.endpoint, &runninginstances, instanceReportChan, reportPostChan)
 			} else if w.status == RUNNING || w.status == TOOMANYREQUESTS {
 				for i, runninginstance := range runninginstances {

@@ -16,6 +16,10 @@ func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, i
 	var commandmap CommandMap
 	var responseback ResponseBack
 	n, err := io.ReadFull(commandClient, sizebyte)
+	if err != nil {
+		fmt.Println("Read error", err)
+		os.Exit(1)
+	}
 	if n != 4 {
 		fmt.Println("Did not read 4 bytes, failure.")
 		os.Exit(1)
@@ -23,8 +27,12 @@ func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, i
 	jsonsize := int(binary.LittleEndian.Uint32(sizebyte))
 	jsonbyte := make([]byte, jsonsize)
 	n, err = io.ReadFull(commandClient, jsonbyte)
+	if err != nil {
+		fmt.Println("Unable to unmarshal")
+		os.Exit(1)
+	}
 	if n != jsonsize {
-		fmt.Println("Failued to read json size of ", n)
+		fmt.Println("Failed to read json size of ", n)
 		os.Exit(1)
 	}
 
@@ -67,7 +75,11 @@ func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, i
 	n = len(responsebytes)
 	binary.LittleEndian.PutUint32(sizebyte, uint32(n))
 
-	commandClient.Write(sizebyte)
+	_, err = commandClient.Write(sizebyte)
+	if err != nil {
+		fmt.Println("Error on write:", err)
+		os.Exit(1)
+	}
 
 	responsebyte, err := json.Marshal(responseback)
 	if err != nil {
@@ -75,6 +87,10 @@ func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, i
 		os.Exit(1)
 	}
 
-	commandClient.Write(responsebyte)
+	_, err = commandClient.Write(responsebyte)
+	if err != nil {
+		fmt.Println("Error on write:", err)
+		os.Exit(1)
+	}
 	commandClient.Close()
 }

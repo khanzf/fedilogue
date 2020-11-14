@@ -45,11 +45,11 @@ func main() {
 	var commandMap CommandMap
 	var responseback ResponseBack
 
-	if *shutdownPtr == true {
+	if *shutdownPtr {
 		totalflags++
 		commandMap.Type = "shutdown"
 	}
-	if *statusPtr == true {
+	if *statusPtr {
 		totalflags++
 		commandMap.Type = "status"
 	}
@@ -89,8 +89,16 @@ func main() {
 
 	// Send the request
 	binary.LittleEndian.PutUint32(sizebytes, uint32(b))
-	c.Write(sizebytes)
-	c.Write(commandByte)
+	_, err = c.Write(sizebytes)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	_, err = c.Write(commandByte)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 
 	// Read the response
 	n, err := io.ReadFull(c, sizebytes)
@@ -99,7 +107,10 @@ func main() {
 	}
 	jsonsize := int(binary.LittleEndian.Uint32(sizebytes))
 	responsebytes := make([]byte, jsonsize)
-	n, err = io.ReadFull(c, responsebytes)
+	_, err = io.ReadFull(c, responsebytes)
+	if err != nil {
+		fmt.Println("Read Error", err)
+	}
 	err = json.Unmarshal(responsebytes, &responseback)
 	if err != nil {
 		fmt.Println("Unmarshal error", err)
