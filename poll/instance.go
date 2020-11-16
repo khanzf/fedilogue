@@ -28,7 +28,7 @@ func DeferPollRun(instancereport InstanceReport, runninginstances *[]RunningInst
 	}
 	time.Sleep(time.Second * time.Duration(delay))
 
-	go StartInstancePoll(instancereport, reportPostChan, instanceReportChan)
+	StartInstancePoll(instancereport, reportPostChan, instanceReportChan)
 }
 
 func StartInstancePoll(instancereport InstanceReport, reportPostChan chan ReportPost, instanceReportChan chan InstanceReport) {
@@ -45,10 +45,10 @@ func StartInstancePoll(instancereport InstanceReport, reportPostChan chan Report
 	api_timeline := "https://" + instancereport.endpoint + "/api/v1/timelines/public?limit=40&min_id=" + instancereport.min_id
 	resp, err := http.Get(api_timeline)
 	if err != nil {
-		defer resp.Body.Close()
 		instanceReportChan <- InstanceReport{instancereport.endpoint, CLIENT_ISSUE, "", 0}
 		return
 	}
+	defer resp.Body.Close()
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		instanceReportChan <- InstanceReport{instancereport.endpoint, BAD_RESPONSE, "", 0}
@@ -117,9 +117,9 @@ func GetNodeInfo(endpoint string, nodeinfo *NodeInfo) {
 	http_client := http.Client{Timeout: 5 * time.Second}
 	resp, err := http_client.Get(api_nodeinfo)
 	if err != nil {
-		defer resp.Body.Close()
 		return
 	}
+	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	err = json.Unmarshal(body, &nodeinfo)

@@ -73,8 +73,8 @@ func engine() {
 	runninginstances := make([]RunningInstance, 0)
 
 	// Initial Setup
-	reportPostChan := make(chan ReportPost, 2000)
-	instanceReportChan := make(chan InstanceReport, 20)
+	reportPostChan := make(chan ReportPost)
+	instanceReportChan := make(chan InstanceReport, 200)
 
 	// Setup Database
 	pool, err := pgxpool.Connect(context.Background(), "postgres://postgres@127.0.0.1/fedilogue")
@@ -106,15 +106,25 @@ func engine() {
 		}
 	}(l)
 
+	go func() {
+		for{
+			v := <-reportPostChan		// New Post
+			fmt.Println(v)
+			go writePost(pool, v)
+		}
+	}()
+
+	go func() {
+		for {
+			c := <-commandClient		// New client connection
+			go handleClient(c, &runninginstances, instanceReportChan)
+		}
+	}()
+
 	for {
 		select {
-		case c := <-commandClient:		// New client connection
-			go handleClient(c, &runninginstances, instanceReportChan)
-		case v := <-reportPostChan:		// New Post
-			go writePost(pool, v)
 		case w := <-instanceReportChan:		// Start or suspend instance
 			if w.status == NEW_INSTANCE {
-				fmt.Println("The instance: ", x, ", ", len(runninginstances))
 				x = x + 1
 				NewInstance(w.endpoint, &runninginstances, instanceReportChan, reportPostChan)
 			} else if w.status == RUNNING || w.status == TOOMANYREQUESTS {
