@@ -15,18 +15,18 @@ type CommandMap struct {
 	Endpoint	string `json:"Endpoint"`
 }
 
+// Instance's new min_id value
 type RunningInstance struct {
-	Endpoint		string `json:"endpoint"`
 	Software		string `json:"software"`
 	Min_id			string
-	Status			int `json:"status"`
+	Status			int	`json:"status"`
 	LastRun			string `json:"lastrun"`
 }
 
 type ResponseBack struct {
 	Type			string `json:"Type"`
 	Message			string `json:"Message"`
-	RunningInstances	[]RunningInstance `json:"RunningInstances"`
+	RunningInstances        map[string]RunningInstance `json:"RunningInstances"`
 }
 
 func main() {
@@ -120,7 +120,7 @@ func main() {
 	case "add":
 		fmt.Println("Add instance")
 	case "status":
-		for _, runninginstance := range responseback.RunningInstances {
+		for endpoint, runninginstance := range responseback.RunningInstances {
 			if runninginstance.Status == 0 {
 				fmt.Fprintf(os.Stdout, "New\t")
 			} else if runninginstance.Status == 200 {
@@ -134,7 +134,7 @@ func main() {
 			if runninginstance.LastRun == "Queued" {
 				fmt.Fprintf(os.Stdout, "\t\t")
 			}
-			fmt.Fprintf(os.Stdout, "%s\n", runninginstance.Endpoint)
+			fmt.Fprintf(os.Stdout, "%s\n", endpoint)
 		}
 	}
 }

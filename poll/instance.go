@@ -10,10 +10,10 @@ import (
 	"html"
 	"time"
 	"fmt"
-	"os"
 )
 
-func DeferPollRun(instancereport InstanceReport, runninginstances *[]RunningInstance, instanceReportChan chan InstanceReport, reportPostChan chan ReportPost) {
+/*
+func DeferPollRun(instancereport InstanceReport, instanceReportChan chan InstanceReport, reportPostChan chan ReportPost) {
 
 	delay := 10
 	if instancereport.status == RUNNING && instancereport.numposts <= 10 {
@@ -30,106 +30,157 @@ func DeferPollRun(instancereport InstanceReport, runninginstances *[]RunningInst
 
 	StartInstancePoll(instancereport, reportPostChan, instanceReportChan)
 }
+*/
 
-func StartInstancePoll(instancereport InstanceReport, reportPostChan chan ReportPost, instanceReportChan chan InstanceReport) {
+func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
+	fmt.Println("Arrived at PollMastodonPleroma for " + endpoint)
+	// Make this a global variable
 	p := bluemonday.NewPolicy()
 	newposts := make([]ReportPost, 0)
 
-	// Only placing this here to later have the option of using
-	// an HTTP client via a SOCKS5 Tor proxy
-	if strings.Contains(instancereport.endpoint, ".onion") {
-		instanceReportChan <- InstanceReport{instancereport.endpoint, ONION_PROTOCOL, "", 0}
-		return
-	}
-
-	api_timeline := "https://" + instancereport.endpoint + "/api/v1/timelines/public?limit=40&min_id=" + instancereport.min_id
-	resp, err := http.Get(api_timeline)
-	if err != nil {
-		instanceReportChan <- InstanceReport{instancereport.endpoint, CLIENT_ISSUE, "", 0}
-		return
-	}
-	defer resp.Body.Close()
-	body, err := ioutil.ReadAll(resp.Body)
-	if err != nil {
-		instanceReportChan <- InstanceReport{instancereport.endpoint, BAD_RESPONSE, "", 0}
-		return
-	}
-	err = json.Unmarshal(body, &newposts)
-	if err != nil {
-		instanceReportChan <- InstanceReport{instancereport.endpoint, BAD_RESPONSE, "", 0}
-		return
-	}
-
-	newinstances := make([]string, 0)
 	min_id := ""
-	numposts := 0
-	for _, newpost := range newposts {
-		if newpost.Account.Acct == "" {
-			continue
+
+
+	http_client := http.Client{Timeout: 5 * time.Second}
+
+	for {
+
+		api_timeline := "https://" + endpoint + "/api/v1/timelines/public?limit=40&min_id=" + min_id
+		fmt.Println(api_timeline)
+		numposts := 0
+		//		newinstances := make([]string, 0)
+
+		resp, err := http_client.Get(api_timeline)
+		if err != nil {
+			ri_mutex.Lock()
+			var m = runninginstances[endpoint]
+			m.Status = CLIENT_ISSUE
+			runninginstances[endpoint] = m
+			ri_mutex.Unlock()
+			return
 		}
-		sendpost := newpost
-
-		posthash := sha1.New()
-
-		at_sign := strings.Index(sendpost.Account.Acct, "@")
-
-		if at_sign == -1 {
-			at_sign = len(sendpost.Account.Acct)
-			sendpost.Account.Acct += "@" + instancereport.endpoint
+		body, err := ioutil.ReadAll(resp.Body)
+		if err != nil {
+			ri_mutex.Lock()
+			var m = runninginstances[endpoint]
+			m.Status = BAD_RESPONSE
+			runninginstances[endpoint] = m
+			ri_mutex.Unlock()
+			return
+		}
+		err = json.Unmarshal(body, &newposts)
+		if err != nil {
+			ri_mutex.Lock()
+			var m = runninginstances[endpoint]
+			m.Status = BAD_RESPONSE
+			runninginstances[endpoint] = m
+			ri_mutex.Unlock()
+			return
 		}
 
-		// Calculate the post hash
-		fmt.Fprint(posthash, sendpost.Url)
-		fmt.Fprint(posthash, sendpost.normalized)
-		fmt.Fprint(posthash, sendpost.Account.Acct)
-		fmt.Fprint(posthash, sendpost.Account.Display_name)
-		sendpost.posthash = posthash.Sum(nil)
+		resp.Body.Close()
 
-		sendpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(sendpost.Content)))
 
-		reportPostChan <- sendpost
+		for _, newpost := range newposts {
+			if newpost.Account.Acct == "" {
+				continue
+			}
+			posthash := sha1.New()
 
-		// Check min_id
-		if sendpost.Id > min_id {
-			min_id = sendpost.Id
+			at_sign := strings.Index(newpost.Account.Acct, "@")
+
+			if at_sign == -1 {
+				at_sign = len(newpost.Account.Acct)
+				newpost.Account.Acct += "@" + endpoint
+			}
+
+			// Calculate the post hash
+			fmt.Fprint(posthash, newpost.Url)
+			fmt.Fprint(posthash, newpost.normalized)
+			fmt.Fprint(posthash, newpost.Account.Acct)
+			fmt.Fprint(posthash, newpost.Account.Display_name)
+			newpost.posthash = posthash.Sum(nil)
+
+			newpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(newpost.Content)))
+
+			reportPostChan <- newpost
+
+			// Check min_id
+			if newpost.Id > min_id {
+				min_id = newpost.Id
+			}
+			numposts = numposts + 1
+
+			newinstance := newpost.Account.Acct[at_sign+1:]
+			ri_mutex.Lock()
+			_, exists := runninginstances[newinstance]
+			if exists == false {
+				m := RunningInstance{}
+				runninginstances[newinstance] = m
+				go StartInstance(newinstance, reportPostChan)
+			}
+
+			ri_mutex.Unlock()
 		}
-		numposts = numposts + 1
 
-		newinstance := sendpost.Account.Acct[at_sign+1:]
-		newinstances = AppendIfMissing(newinstances, newinstance)
+
+		time.Sleep(time.Second * 10)
 	}
 
-	for _, newinstance := range newinstances {
-		var q InstanceReport
-		q.endpoint = newinstance
-		q.status = NEW_INSTANCE
-		q.min_id = ""
-		q.numposts = 0
-		instanceReportChan <- q
-	}
-
-	instanceReportChan <- InstanceReport{instancereport.endpoint, resp.StatusCode, min_id, numposts}
 }
 
 // Change this to return a proper "err"
-func GetNodeInfo(endpoint string, nodeinfo *NodeInfo) {
+func GetNodeInfo(endpoint string) (NodeInfo) {
+	var nodeinfo NodeInfo
 	api_nodeinfo := "https://" + endpoint + "/nodeinfo/2.0.json"
 	http_client := http.Client{Timeout: 5 * time.Second}
 	resp, err := http_client.Get(api_nodeinfo)
 	if err != nil {
-		return
+		fmt.Println("Make a legit error here")
+		return NodeInfo{}
 	}
 	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	err = json.Unmarshal(body, &nodeinfo)
 	if err != nil {
-//		fmt.Println("Unmarshal 2");
-		return
+		fmt.Println("Make a legit error here")
+		fmt.Println("Unmarshal 2");
+		return NodeInfo{}
 	}
+
+	return nodeinfo
 }
 
-func NewInstance(endpoint string, runninginstances *[]RunningInstance, instanceReportChan chan InstanceReport, reportPostChan chan ReportPost) {
+func StartInstance(endpoint string, reportPostChan chan ReportPost) {
+
+	// This might not be necessary...
+//	ri_mutex.Lock()
+//	_, exists := runninginstances[endpoint]
+//	fmt.Println("The exists is", exists)
+//	ri_mutex.Unlock()
+//	if exists == true {
+//		return
+//	}
+
+	nodeinfo := GetNodeInfo(endpoint)
+	if nodeinfo.Software.Name == "" {
+		ri_mutex.Lock()
+		var m = runninginstances[endpoint]
+		m.Software = ""
+		runninginstances[endpoint] = m
+		ri_mutex.Unlock()
+		return
+	}
+
+	if nodeinfo.Software.Name == "pleroma" || nodeinfo.Software.Name == "mastodon" {
+		go PollMastodonPleroma(endpoint, reportPostChan)
+	}
+
+}
+
+/*
+func NewInstance(endpoint string, instanceReportChan chan InstanceReport, reportPostChan chan ReportPost) {
 	var nodeinfo NodeInfo
 
 	if endpoint == "" {
@@ -137,7 +188,8 @@ func NewInstance(endpoint string, runninginstances *[]RunningInstance, instanceR
 	}
 
 	// No repeats
-	for _, runninginstance := range *runninginstances {
+
+	for _, runninginstance := range runninginstances {
 		if runninginstance.Endpoint == endpoint {
 			return
 		}
@@ -155,7 +207,7 @@ func NewInstance(endpoint string, runninginstances *[]RunningInstance, instanceR
 	}
 
 	newinstance := RunningInstance{endpoint, "", "", NEW_INSTANCE, "Queued"}
-	*runninginstances = append(*runninginstances, newinstance)
+	runninginstances = append(runninginstances, newinstance)
 
 	if nodeinfo.Software.Name == "pleroma" || nodeinfo.Software.Name == "mastodon" {
 		var newinstancereport InstanceReport
@@ -166,13 +218,16 @@ func NewInstance(endpoint string, runninginstances *[]RunningInstance, instanceR
 		go StartInstancePoll(newinstancereport, reportPostChan, instanceReportChan)
 	}
 }
+*/
 
-func SuspendInstance(suspendinstance InstanceReport, runninginstances *[]RunningInstance) {
-	for i, runninginstance := range *runninginstances {
+/*
+func SuspendInstance(suspendinstance InstanceReport) {
+	for i, runninginstance := range runninginstances {
 		if runninginstance.Endpoint == suspendinstance.endpoint {
-			(*runninginstances)[i].Status = suspendinstance.status
-			(*runninginstances)[i].LastRun = time.Now().Format("2006.01.02-15:04:05")
+			(runninginstances)[i].Status = suspendinstance.status
+			(runninginstances)[i].LastRun = time.Now().Format("2006.01.02-15:04:05")
 			return
 		}
 	}
 }
+*/

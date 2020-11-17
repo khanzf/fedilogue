@@ -34,18 +34,8 @@ type AccountType struct {
 	Url			string	`json:"url"`
 }
 
-// Used to report a new instance to main
-type InstanceReport struct {
-	endpoint		string
-	status			int
-
-	min_id			string
-	numposts		int
-}
-
 // Instance's new min_id value
 type RunningInstance struct {
-	Endpoint		string `json:"endpoint"`
 	Software		string `json:"software"`
 	Min_id			string
 	Status			int	`json:"status"`
@@ -69,5 +59,5 @@ type CommandMap struct {
 type ResponseBack struct {
 	Type			string `json:"Type"`
 	Message			string `json:"Message"`
-	RunningInstances	[]RunningInstance `json:"RunningInstances"`
+	RunningInstances	map[string]RunningInstance `json:"RunningInstances"`
 }

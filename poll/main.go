@@ -5,7 +5,7 @@ import (
 	_ "net/http/pprof"
 	"net/http"
 	"context"
-	"time"
+	"sync"
 	"fmt"
 	"net"
 	"log"
@@ -21,7 +21,12 @@ func AppendIfMissing(hay []string, needle string) []string {
 	return append(hay, needle)
 }
 
+func imdone() {
+	//	fmt.Println("I am done")
+}
+
 func writePost(pool *pgxpool.Pool, reportpost ReportPost) {
+	defer imdone()
 	conn, err := pool.Acquire(context.Background())
 	if err != nil {
 		log.Fatal("Error connecting to database:", err)
@@ -67,14 +72,15 @@ func writePost(pool *pgxpool.Pool, reportpost ReportPost) {
 	}
 }
 
-func engine() {
+// Current instances
+var runninginstances map[string]RunningInstance
+var ri_mutex = &sync.Mutex{}
 
-	// Current instances
-	runninginstances := make([]RunningInstance, 0)
+func engine() {
+	runninginstances = make(map[string]RunningInstance)
 
 	// Initial Setup
 	reportPostChan := make(chan ReportPost)
-	instanceReportChan := make(chan InstanceReport, 200)
 
 	// Setup Database
 	pool, err := pgxpool.Connect(context.Background(), "postgres://postgres@127.0.0.1/fedilogue")
@@ -88,9 +94,7 @@ func engine() {
 		fmt.Println(err)
 		return
 	}
-	defer l.Close()
-
-	x := 0
+//	defer l.Close()
 
 	commandClient := make(chan net.Conn)
 
@@ -98,8 +102,9 @@ func engine() {
 		for {
 			c, err := l.Accept()
 			if err != nil {
-				fmt.Println("Error on accept")
-				commandClient <- nil
+				fmt.Println("Error on accept", err)
+				os.Exit(0)
+//				commandClient <- nil
 				return
 			}
 			commandClient <- c
@@ -108,25 +113,26 @@ func engine() {
 
 	go func() {
 		for{
-			v := <-reportPostChan		// New Post
-			fmt.Println(v)
+			v := <-reportPostChan	// New Post
+//			fmt.Println(v)
 			go writePost(pool, v)
 		}
 	}()
 
 	go func() {
 		for {
-			c := <-commandClient		// New client connection
-			go handleClient(c, &runninginstances, instanceReportChan)
+			c := <-commandClient	// New client connection
+			go handleClient(c, reportPostChan)
 		}
 	}()
 
+/*
 	for {
 		select {
 		case w := <-instanceReportChan:		// Start or suspend instance
 			if w.status == NEW_INSTANCE {
 				x = x + 1
-				NewInstance(w.endpoint, &runninginstances, instanceReportChan, reportPostChan)
+				NewInstance(w.endpoint, instanceReportChan, reportPostChan)
 			} else if w.status == RUNNING || w.status == TOOMANYREQUESTS {
 				for i, runninginstance := range runninginstances {
 					if runninginstance.Endpoint == w.endpoint {
@@ -135,12 +141,13 @@ func engine() {
 						runninginstances[i].LastRun = time.Now().Format("2006.01.02-15:04:05")
 					}
 				}
-				go DeferPollRun(w, &runninginstances, instanceReportChan, reportPostChan)
+				go DeferPollRun(w, instanceReportChan, reportPostChan)
 			} else {
-				SuspendInstance(w, &runninginstances)
+				SuspendInstance(w)
 			}
 		}
 	}
+*/
 }
 
 func main() {

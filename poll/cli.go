@@ -10,7 +10,7 @@ import (
 	"os"
 )
 
-func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, instanceReportChan chan InstanceReport) {
+func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
 
 	sizebyte := make([]byte, 4)
 	var commandmap CommandMap
@@ -47,13 +47,16 @@ func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, i
 		responseback.Message = "Ok"
 	case "add":
 		log.Print("Manually added instance: " + commandmap.Endpoint)
-		var q InstanceReport
-		q.endpoint = commandmap.Endpoint
-		q.status = NEW_INSTANCE
-
-		instanceReportChan <- q
-
-		responseback.Message = "Added " + commandmap.Endpoint
+		ri_mutex.Lock()
+		_, exists := runninginstances[commandmap.Endpoint]
+		if exists == true {
+			log.Println("Already exists: " + commandmap.Endpoint)
+		} else {
+			runninginstances[commandmap.Endpoint] = RunningInstance{}
+		}
+		ri_mutex.Unlock()
+		go StartInstance(commandmap.Endpoint, reportPostChan)
+		responseback.Message = "Already exists: " + commandmap.Endpoint
 	case "suspend":
 		fmt.Println("Suspend")
 	case "resume":
@@ -64,7 +67,7 @@ func handleClient(commandClient net.Conn, runninginstances *[]RunningInstance, i
 
 
 	responseback.Type = "status"
-	responseback.RunningInstances = *runninginstances
+	responseback.RunningInstances = runninginstances
 
 	responsebytes, err := json.Marshal(responseback)
 	if err != nil {
