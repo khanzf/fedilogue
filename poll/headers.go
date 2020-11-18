@@ -8,6 +8,7 @@ const (
 	ONION_PROTOCOL =		601
 	BAD_RESPONSE =			602
 	BAD_NODEINFO =			604
+	UNSUPPORTED_INSTANCE =		605
 )
 
 // Parsing Unmarshal JSON type

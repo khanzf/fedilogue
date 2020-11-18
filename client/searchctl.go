@@ -120,17 +120,30 @@ func main() {
 	case "add":
 		fmt.Println("Add instance")
 	case "status":
+		fmt.Println("Status\t\tLastRun\t\t\tEndpoint")
 		for endpoint, runninginstance := range responseback.RunningInstances {
 			if runninginstance.Status == 0 {
 				fmt.Fprintf(os.Stdout, "New\t")
+				fmt.Fprintf(os.Stdout, "\tNever\t\t\t")
 			} else if runninginstance.Status == 200 {
 				fmt.Fprintf(os.Stdout, "Running\t")
+				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+			} else if runninginstance.Status == 429 {
+				fmt.Fprintf(os.Stdout, "TooManyRequests\t")
+				fmt.Fprintf(os.Stdout, "%s\t", runninginstance.LastRun)
+			} else if runninginstance.Status == 600 {
+				fmt.Fprintf(os.Stdout, "ClientIssue")
+				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
 			} else if runninginstance.Status == 602 {
 				fmt.Fprintf(os.Stdout, "BadInstance")
+				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+			} else if runninginstance.Status == 605 {
+				fmt.Fprintf(os.Stdout, "UnsupportedNode")
+				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
 			} else {
 				fmt.Fprintf(os.Stdout, "%d\t", runninginstance.Status)
+				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
 			}
-			fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
 			if runninginstance.LastRun == "Queued" {
 				fmt.Fprintf(os.Stdout, "\t\t")
 			}
