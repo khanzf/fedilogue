@@ -118,7 +118,7 @@ func main() {
 
 	switch commandMap.Type {
 	case "add":
-		fmt.Println("Add instance")
+		fmt.Println(responseback.Message)
 	case "status":
 		fmt.Println("Status\t\tLastRun\t\t\tEndpoint")
 		for endpoint, runninginstance := range responseback.RunningInstances {
