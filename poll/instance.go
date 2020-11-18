@@ -12,9 +12,11 @@ import (
 	"fmt"
 )
 
+var p *bluemonday.Policy
+
 func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 	// Make this a global variable
-	p := bluemonday.NewPolicy()
+	//p := bluemonday.NewPolicy()
 	newposts := make([]ReportPost, 0)
 
 	min_id := ""
