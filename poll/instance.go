@@ -96,6 +96,13 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 
 			newpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(newpost.Content)))
 
+			// Validate time
+			_, err := time.Parse("2006-01-02T15:04:05.999Z", newpost.Created_at)
+			if err != nil {
+				fmt.Println("---------> FIXED TIME", newpost.Created_at)
+				newpost.Created_at = time.Now().Format("2006.01.02-15:04:05")
+			}
+
 			reportPostChan <- newpost
 
 			// Check min_id
