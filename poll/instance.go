@@ -10,6 +10,7 @@ import (
 	"html"
 	"time"
 	"fmt"
+	"log"
 )
 
 var p *bluemonday.Policy
@@ -166,22 +167,12 @@ func GetNodeInfo(endpoint string) (NodeInfo) {
 		indexstr := string(indexbin)
 		if strings.Contains(indexstr, "Pleroma") {
 			nodeinfo.Software.Name = "pleroma"
-			fmt.Println("It is Pleroma: " + endpoint)
 		} else if strings.Contains(indexstr, "Mastodon") {
 			nodeinfo.Software.Name = "mastodon"
-			fmt.Println("It is Mastodon: " + endpoint)
 		} else {
 			return NodeInfo{}
 		}
 	}
-
-	/*
-	err = json.NewDecoder(resp.Body).Decode(&nodeinfo)
-	if err != nil {
-		fmt.Println("Error Message 2:", resp.StatusCode, err, endpoint, resp.Status, api_nodeinfo)
-		return NodeInfo{}
-	}
-	*/
 
 	return nodeinfo
 }
@@ -200,19 +191,8 @@ func StartInstance(endpoint string, reportPostChan chan ReportPost) {
 	}
 
 	if nodeinfo.Software.Name == "pleroma" || nodeinfo.Software.Name == "mastodon" {
+		log.Print("Starting " + endpoint + " as Mastodon/Pleroma instance")
 		go PollMastodonPleroma(endpoint, reportPostChan)
 	}
 
 }
-
-/*
-func SuspendInstance(suspendinstance InstanceReport) {
-	for i, runninginstance := range runninginstances {
-		if runninginstance.Endpoint == suspendinstance.endpoint {
-			(runninginstances)[i].Status = suspendinstance.status
-			(runninginstances)[i].LastRun = time.Now().Format("2006.01.02-15:04:05")
-			return
-		}
-	}
-}
-*/

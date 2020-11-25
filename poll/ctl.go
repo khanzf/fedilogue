@@ -8,7 +8,37 @@ import (
 	"log"
 	"io"
 	"os"
+	"github.com/microcosm-cc/bluemonday"
 )
+
+func startctl(reportPostChan chan ReportPost) {
+	p = bluemonday.NewPolicy()
+
+	log.Print("Starting ctl listener on 127.0.0.1:5555")
+	l, err := net.Listen("tcp", "127.0.0.1:5555")
+	if err != nil {
+		log.Fatal("Unable to start listener:", err)
+	}
+	defer l.Close()
+
+	commandClient := make(chan net.Conn)
+
+	go func(l net.Listener) {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				log.Fatal("Error on accept", err)
+			}
+			commandClient <- c
+		}
+	}(l)
+
+	for {
+		c := <-commandClient	// New client connection
+		go handleClient(c, reportPostChan)
+	}
+
+}
 
 func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
 
@@ -28,18 +58,15 @@ func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
 	jsonbyte := make([]byte, jsonsize)
 	n, err = io.ReadFull(commandClient, jsonbyte)
 	if err != nil {
-		fmt.Println("Unable to unmarshal")
-		os.Exit(1)
+		log.Fatal("Unable to unmarshal")
 	}
 	if n != jsonsize {
-		fmt.Println("Failed to read json size of ", n)
-		os.Exit(1)
+		log.Fatal("Failed to read json size of ", n)
 	}
 
 	err = json.Unmarshal(jsonbyte, &commandmap)
 	if err != nil {
-		fmt.Println("Unable to unmarshal")
-		os.Exit(1)
+		log.Fatal("Unable to unmarshal")
 	}
 
 	switch commandmap.Type {
