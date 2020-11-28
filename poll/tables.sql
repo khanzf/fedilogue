@@ -19,7 +19,7 @@ CREATE TABLE posts (
 	normalized	text,
 	account_id	int NOT NULL REFERENCES accounts (id),
 	posthash	bytea UNIQUE,
-	received_at	timestamptz DEFAULT NOW(),
+	received_at	timestamptz DEFAULT NOW()
 );
 
 CREATE TABLE instances (
