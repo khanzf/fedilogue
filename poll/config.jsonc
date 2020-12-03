@@ -57,14 +57,14 @@
 	  */
 	"massfollowers": [
 		{
-			"acct": "fedilogue@fedilogue.social",
+			"acct": "fedilogue@example.com",
 			"name": "Fedilogue Mass Follower",
 			"summary": "Profile description here",
 			"followingCount": 200,
 			"followlimit": -1
 		},
 		{
-			"acct": "fedilogue@fedilogue.com",
+			"acct": "fedilogue@example.xyz",
 			"name": "Fedilogue Mass Follower",
 			"summary": "Profile description here",
 			"followingCount": 200,
