@@ -16,6 +16,12 @@
 
 	// Should pollers automatically crawl
 	"crawl": true,
+
+	/*
+	 * Should pollers crawl .onion instances
+	 * Requires a local tor proxy on 127.0.0.1:9080
+	 */
+	"crawlonion": false,
 	
 	// Ignore the following instances
 	"banned": [
