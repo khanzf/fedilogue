@@ -197,7 +197,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 			}
 
 			// Only done if we are crawling
-			if settings.Crawl == true {
+			if settings.Crawl == true || StringExists(endpoint, settings.Banned) == false {
 				newinstance := newpost.Account.Acct[at_sign+1:]
 				ri_mutex.Lock()
 				_, exists := runninginstances[newinstance]
