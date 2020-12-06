@@ -7,6 +7,7 @@ import (
 	"io/ioutil"
 	"net/http"
 	"strings"
+	"regexp"
 	"html"
 	"time"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 )
 
 var p *bluemonday.Policy
+var spaceReg *regexp.Regexp
 
 func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 	newposts := make([]ReportPost, 0)
@@ -163,6 +165,8 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 			newpost.posthash = posthash.Sum(nil)
 
 			newpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(newpost.Content)))
+			newpost.normalized = strings.ReplaceAll(newpost.normalized, "\t", " ")
+			newpost.normalized = spaceReg.ReplaceAllString(newpost.normalized, " ")
 
 			// Validate time
 			t, err := time.Parse(time.RFC3339, newpost.Created_at)

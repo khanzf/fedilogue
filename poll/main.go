@@ -4,7 +4,9 @@ import (
 	_ "net/http/pprof"
 	"net/http"
 	"sync"
+	"regexp"
 	"log"
+	"github.com/microcosm-cc/bluemonday"
 )
 
 // Current instances
@@ -26,6 +28,8 @@ func main() {
 
 	pool := get_db_pool()
 
+	p = bluemonday.NewPolicy()
+	spaceReg = regexp.MustCompile(`\s+`)
 
 	go startctl(reportPostChan)
 

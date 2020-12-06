@@ -8,12 +8,9 @@ import (
 	"log"
 	"io"
 	"os"
-	"github.com/microcosm-cc/bluemonday"
 )
 
 func startctl(reportPostChan chan ReportPost) {
-	p = bluemonday.NewPolicy()
-
 	log.Print("Starting ctl listener on 127.0.0.1:5555")
 	l, err := net.Listen("tcp", "127.0.0.1:5555")
 	if err != nil {
