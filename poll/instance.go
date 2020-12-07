@@ -85,7 +85,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 			m.Status = CLIENT_ISSUE
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
-			log.Print("Failure here", err.Error())
+			log.Fatal("Failure here", err.Error())
 			return
 		}
 
@@ -216,10 +216,10 @@ func GetNodeInfo(endpoint string) (NodeInfo) {
 	 * Mastodon/Pleroma
 	 * Um..nothing else yet
 	*/
-	pleromastodon_nodeinfo_url := "https://" + endpoint + "/nodeinfo/2.0.json"
+	pleromastodon_nodeinfo_uri := "https://" + endpoint + "/nodeinfo/2.0.json"
 	//http_client := http.Client{Timeout: 10 * time.Second}
 	http_client := http.Client{}
-	pleromastodon_api_resp, err := http_client.Get(pleromastodon_nodeinfo_url)
+	pleromastodon_api_resp, err := http_client.Get(pleromastodon_nodeinfo_uri)
 	if err != nil {
 		return NodeInfo{}
 	} else {
@@ -236,8 +236,8 @@ func GetNodeInfo(endpoint string) (NodeInfo) {
 	}
 
 	// Check the front page
-	index_url := "https://" + endpoint + "/"
-	resp_index, err := http_client.Get(index_url)
+	index_uri := "https://" + endpoint + "/"
+	resp_index, err := http_client.Get(index_uri)
 	if err != nil {
 		log.Print("Unable to connect to " + endpoint + ", giving up")
 		return NodeInfo{}

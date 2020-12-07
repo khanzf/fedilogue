@@ -166,7 +166,7 @@ func users_fedilogue(w http.ResponseWriter, r *http.Request) {
 	userjsonmap["summary"] = ""
 	userjsonmap["tag"] = tag
 	userjsonmap["type"] = "Person"
-	userjsonmap["url"] = "https://" + host + "/users/fedilogue"
+	userjsonmap["uri"] = "https://" + host + "/users/fedilogue"
 
 	userjsonbin, err := json.Marshal(userjsonmap)
 	if err != nil {

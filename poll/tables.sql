@@ -6,13 +6,13 @@ CREATE TABLE accounts (
 	bot		boolean,
 	created_at	timestamptz DEFAULT NOW(),
 	display_name	VARCHAR(2000) NOT NULL,
-	url		VARCHAR(2083) NOT NULL
+	uri		VARCHAR(2083) NOT NULL
 );
 
 CREATE TABLE posts (
 	id		serial NOT NULL PRIMARY KEY,
 
-	url		VARCHAR(2083) NOT NULL,
+	uri		VARCHAR(2083) NOT NULL,
 	content		text,
 	created_at	timestamptz DEFAULT NOW(),
 

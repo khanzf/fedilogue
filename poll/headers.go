@@ -21,7 +21,7 @@ type ReportPost struct {
 
 	// Retrieved values
 	Id			string `json:"id"`
-	Url			string `json:"url"`
+	Url			string `json:"uri"`
 	Account			AccountType
 	Content			string `json:"content"`
 	Created_at		string `json:"created_at"`
@@ -37,7 +37,7 @@ type AccountType struct {
 	Bot			bool	`json:"bot"`
 	Created_at		string	`json:"created_at"`
 	Display_name		string	`json:"display_name"`
-	Url			string	`json:"url"`
+	Url			string	`json:"uri"`
 }
 
 // Instance's new min_id value
