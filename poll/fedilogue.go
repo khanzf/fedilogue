@@ -38,7 +38,7 @@ func main() {
 		ri_mutex.Lock()
 		_, exists := runninginstances[endpoint]
 		if exists == true {
-			log.Println("Already exists: " + endpoint)
+			log.Print("Already exists: " + endpoint)
 		} else {
 			runninginstances[endpoint] = RunningInstance{}
 			go StartInstance(endpoint, reportPostChan)
