@@ -191,5 +191,6 @@ func webmain(reportPostChan chan ReportPost) {
 	http.HandleFunc("/users/fedilogue/followers", users_fedilogue_followers)
 	http.HandleFunc("/users/fedilogue/following", users_fedilogue_following)
 	http.HandleFunc("/", errorHandler)
+	log.Print("Starting HTTP inbox on port 8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
