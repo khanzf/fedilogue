@@ -31,8 +31,6 @@ func main() {
 	p = bluemonday.NewPolicy()
 	spaceReg = regexp.MustCompile(`\s+`)
 
-	go startctl(reportPostChan)
-
 	for _, endpoint := range settings.Autostart {
 		log.Print("Autostarting " + endpoint)
 		ri_mutex.Lock()
@@ -45,6 +43,8 @@ func main() {
 		}
 		ri_mutex.Unlock()
 	}
+
+	go startctl(reportPostChan)
 
 	go webmain(reportPostChan)
 	for { // Write posts
