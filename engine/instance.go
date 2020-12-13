@@ -74,7 +74,7 @@ func GetNodeInfo(endpoint string) (NodeInfo) {
 func StartInstance(endpoint string, reportPostChan chan ReportPost) {
 	nodeinfo := GetNodeInfo(endpoint)
 	if nodeinfo.Software.Name == "" {
-		var m = runninginstances[endpoint]
+		m := runninginstances[endpoint]
 		m.Software = ""
 		m.LastRun = time.Now().Format(time.RFC3339)
 		m.Status = UNSUPPORTED_INSTANCE
@@ -84,11 +84,19 @@ func StartInstance(endpoint string, reportPostChan chan ReportPost) {
 		return
 	}
 
+	ri_mutex.Lock()
+	m := runninginstances[endpoint]
 	if nodeinfo.Software.Name == "pleroma" {
 		log.Print("Starting " + endpoint + " as " + nodeinfo.Software.Name)
+		m.CaptureType = "Poll"
+		runninginstances[endpoint] = m
+		ri_mutex.Unlock()
 		PollMastodonPleroma(endpoint, reportPostChan)
 	} else if nodeinfo.Software.Name == "mastodon" {
 		log.Print("Starting " + endpoint + " as " + nodeinfo.Software.Name)
+		m.CaptureType = "Stream"
+		runninginstances[endpoint] = m
+		ri_mutex.Unlock()
 		StreamMastodon(endpoint, reportPostChan)
 	}
 

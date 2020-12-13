@@ -14,9 +14,7 @@ import (
 
 func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 	http_client := http.Client{}
-//	use_auth := false
 
-//	var last_refresh int64
 	var client_id string
 	var client_secret string
 	var oauthData OAuth
@@ -59,6 +57,13 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 		log.Fatal("Error occured for " + api_timeline)
 	}
 	defer resp.Body.Close()
+
+	ri_mutex.Lock()
+	m := runninginstances[endpoint]
+	m.Status = RUNNING
+	runninginstances[endpoint] = m
+	m.LastRun = "Streaming"
+	ri_mutex.Unlock()
 
 	s := bufio.NewScanner(resp.Body)
 	var name string
@@ -144,4 +149,10 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 				ri_mutex.Unlock()
 		}
 	}
+
+	ri_mutex.Lock()
+	m.Status = STREAM_ENDED
+	runninginstances[endpoint] = m
+	m.LastRun = time.Now().Format(time.RFC3339)
+	ri_mutex.Unlock()
 }

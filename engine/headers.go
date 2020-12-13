@@ -14,6 +14,7 @@ const (
 	BAD_RESPONSE =			602
 	BAD_NODEINFO =			604
 	UNSUPPORTED_INSTANCE =		605
+	STREAM_ENDED =			606
 )
 
 // Parsing Unmarshal JSON type
@@ -43,9 +44,9 @@ type AccountType struct {
 // Instance's new min_id value
 type RunningInstance struct {
 	Software		string `json:"software"`
-	Min_id			string
 	Status			int	`json:"status"`
 	LastRun			string `json:"lastrun"`
+	CaptureType		string `json:"capturetype"`
 }
 
 type NodeInfoSoftware struct {
