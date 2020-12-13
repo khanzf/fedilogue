@@ -32,9 +32,9 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 	for _, extaccount := range settings.Externalaccounts {
 		if extaccount.Endpoint == endpoint {
 //			use_auth = true
-			register_client(endpoint, &http_client)
+			get_client(endpoint, &http_client)
 
-			client_id, client_secret, err = register_client(endpoint, &http_client);
+			client_id, client_secret, err = get_client(endpoint, &http_client);
 			if err != nil {
 				log.Fatal("Unable to register client: ", err)
 			}
