@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"log"
 	"github.com/microcosm-cc/bluemonday"
+	"runtime"
 )
 
 // Current instances
@@ -28,6 +29,10 @@ func main() {
 
 	pool := get_db_pool()
 
+	for i := 0; i < settings.Database.Workers; i++ {
+		go postHandler(reportPostChan, pool)
+	}
+
 	p = bluemonday.NewPolicy()
 	spaceReg = regexp.MustCompile(`\s+`)
 
@@ -45,10 +50,7 @@ func main() {
 	}
 
 	go startctl(reportPostChan)
-
 	go webmain(reportPostChan)
-	for { // Write posts
-		v := <-reportPostChan
-		go writePost(pool, v)
-	}
+
+	runtime.Goexit()
 }

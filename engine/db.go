@@ -7,6 +7,13 @@ import (
 	"fmt"
 )
 
+func postHandler(reportPostChan chan ReportPost, pool *pgxpool.Pool) {
+	for { // Write posts
+		v := <-reportPostChan
+		go writePost(pool, v)
+	}
+}
+
 func writePost(pool *pgxpool.Pool, reportpost ReportPost) {
 	conn, err := pool.Acquire(context.Background())
 	if err != nil {
