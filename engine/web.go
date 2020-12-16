@@ -6,6 +6,9 @@ import (
 	"net/http"
 	"encoding/json"
 	"io/ioutil"
+	"html"
+	"time"
+	"strings"
 	"os"
 )
 
@@ -91,45 +94,63 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func inbox(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("PATH --> ", r.URL.Path)
+func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("PATH --> ", r.URL.Path)
 
-	body, err := ioutil.ReadAll(r.Body)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	var findtype FindType
-	err = json.Unmarshal(body, &findtype)
-
-	fmt.Println(findtype.Type)
-
-	switch findtype.Type {
-	case "Create":
-		var createobject CreateObject
-
-		err = json.Unmarshal(findtype.Object, &createobject)
+		body, err := ioutil.ReadAll(r.Body)
 		if err != nil {
-			fmt.Println("Ignore the post here")
+			fmt.Println(err)
+			return
 		}
-		fmt.Println("Content:      ", createobject.Content)
-	case "Like":
-	case "Announcement":
-	case "Delete":
-	case "Undo":
-	default:
-		fmt.Println("Others --> " + findtype.Type)
+
+		var findtype FindType
+		err = json.Unmarshal(body, &findtype)
+
+		fmt.Println(string(body))
+
+		switch findtype.Type {
+		case "Create":
+			var createobject CreateObject
+
+			err = json.Unmarshal(findtype.Object, &createobject)
+			if err != nil {
+				fmt.Println("Ignore the post here")
+			}
+			fmt.Println("Content:      ", createobject.Content)
+
+			var newpost ReportPost
+			newpost.Uri = findtype.Id
+			newpost.Content = createobject.Content
+			newpost.Created_at = findtype.Published
+			newpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(newpost.Content)))
+			newpost.normalized = strings.ReplaceAll(newpost.normalized, "\t", " ")
+			newpost.normalized = spaceReg.ReplaceAllString(newpost.normalized, " ")
+			newpost.Account.Acct = "aaa@bbb"
+			newpost.Account.Avatar = "ttt"
+			newpost.Account.Bot = false
+			newpost.Account.Created_at = time.Now().Format(time.RFC3339)
+			newpost.Account.Display_name = "Fqrhqn"
+			newpost.Account.Url = "qwerty"
+			reportPostChan <- newpost
+
+		case "Like":
+		case "Announcement":
+		case "Delete":
+		case "Undo":
+		default:
+			fmt.Println("Others --> " + findtype.Type)
+		}
+
+		fmt.Println("Actor:        ", findtype.Actor)
+		fmt.Println("Cc:           ", findtype.Cc)
+		fmt.Println("Id:           ", findtype.Id)
+		fmt.Println("Published:    ", findtype.Published)
+		fmt.Println("To:           ", findtype.To)
+		fmt.Println("Type:         ", findtype.Type)
+
+		fmt.Println("Object:       ", string(findtype.Object))
 	}
-
-	fmt.Println("Actor:        ", findtype.Actor)
-	fmt.Println("Cc:           ", findtype.Cc)
-	fmt.Println("Id:           ", findtype.Id)
-	fmt.Println("Published:    ", findtype.Published)
-	fmt.Println("To:           ", findtype.To)
-	fmt.Println("Type:         ", findtype.Type)
-
-	fmt.Println("Object:       ", string(findtype.Object))
 }
 
 func users_fedilogue_followers(w http.ResponseWriter, r *http.Request) {
@@ -218,7 +239,7 @@ func errorHandler(w http.ResponseWriter, r *http.Request) {
 func webmain(reportPostChan chan ReportPost) {
 	http.HandleFunc("/.well-known/webfinger", webfinger)
 	http.HandleFunc("/.well-known/host-meta", hostmeta)
-	http.HandleFunc("/inbox", inbox)
+	http.HandleFunc("/inbox", inboxHandler(reportPostChan))
 	http.HandleFunc("/users/fedilogue", users_fedilogue)
 	http.HandleFunc("/users/fedilogue/followers", users_fedilogue_followers)
 	http.HandleFunc("/users/fedilogue/following", users_fedilogue_following)

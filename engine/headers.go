@@ -1,5 +1,9 @@
 package main
 
+import (
+	"net/http"
+)
+
 const (
 	NEW_INSTANCE =			0
 	RUNNING =			200
@@ -22,7 +26,7 @@ type ReportPost struct {
 
 	// Retrieved values
 	Id			string `json:"id"`
-	Url			string `json:"uri"`
+	Uri			string `json:"uri"`
 	Account			AccountType
 	Content			string `json:"content"`
 	Created_at		string `json:"created_at"`
@@ -38,7 +42,7 @@ type AccountType struct {
 	Bot			bool	`json:"bot"`
 	Created_at		string	`json:"created_at"`
 	Display_name		string	`json:"display_name"`
-	Url			string	`json:"uri"`
+	Url			string	`json:"url"`
 }
 
 // Instance's new min_id value
@@ -47,6 +51,7 @@ type RunningInstance struct {
 	Status			int	`json:"status"`
 	LastRun			string `json:"lastrun"`
 	CaptureType		string `json:"capturetype"`
+	client			*http.Client
 }
 
 type NodeInfoSoftware struct {
@@ -68,3 +73,20 @@ type ResponseBack struct {
 	Message			string `json:"Message"`
 	RunningInstances	map[string]RunningInstance `json:"RunningInstances"`
 }
+
+type Userinfo struct {
+	Id		string	`"json:id"`
+	Type	string	`"json:type"`
+	Following	string	`"json:following"`
+	Followers	string	`"json:followers"`
+	Inbox	string		`"json:inbox"`
+	Outbox	string	`"json:outbox"`
+	Featured	string	`"json:featured"`
+	PreferredUsername	string	`"json:preferredUsername"`
+	Name	string	`"json:name"`
+	Summary	string	`"json:summary"`
+	Url	string	`"json:Url"`
+	ManuallyApprovesFollowers	string	`"json:manuallyApprovesFollowers"`
+	Discoverable	string	`"json:discoverable"`
+}
+

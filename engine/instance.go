@@ -15,17 +15,16 @@ var p *bluemonday.Policy
 var spaceReg *regexp.Regexp
 
 // Change this to return a proper "err"
-func GetNodeInfo(endpoint string) (NodeInfo) {
+func GetNodeInfo(endpoint string) (http.Client, NodeInfo) {
 	/* Checking order
 	 * Mastodon/Pleroma
 	 * Um..nothing else yet
 	*/
 	pleromastodon_nodeinfo_uri := "https://" + endpoint + "/nodeinfo/2.0.json"
-	//http_client := http.Client{Timeout: 10 * time.Second}
 	http_client := http.Client{}
 	pleromastodon_api_resp, err := http_client.Get(pleromastodon_nodeinfo_uri)
 	if err != nil {
-		return NodeInfo{}
+		return http_client, NodeInfo{}
 	} else {
 		defer pleromastodon_api_resp.Body.Close()
 	}
@@ -35,7 +34,7 @@ func GetNodeInfo(endpoint string) (NodeInfo) {
 		err = json.NewDecoder(pleromastodon_api_resp.Body).Decode(&nodeinfo)
 		if err == nil {
 			defer pleromastodon_api_resp.Body.Close()
-			return nodeinfo
+			return http_client, nodeinfo
 		}
 	}
 
@@ -44,13 +43,13 @@ func GetNodeInfo(endpoint string) (NodeInfo) {
 	resp_index, err := http_client.Get(index_uri)
 	if err != nil {
 		log.Print("Unable to connect to " + endpoint + ", giving up")
-		return NodeInfo{}
+		return http_client, NodeInfo{}
 	}
 	defer resp_index.Body.Close()
 	indexbin, err := ioutil.ReadAll(resp_index.Body)
 	if err != nil {
 		log.Print("Unable to read index of " + endpoint + ", giving up")
-		return NodeInfo{}
+		return http_client, NodeInfo{}
 	}
 	indexstr := string(indexbin)
 	nodeinfo := NodeInfo{}
@@ -68,30 +67,29 @@ func GetNodeInfo(endpoint string) (NodeInfo) {
 		nodeinfo.Software.Version = "guess"
 	}
 
-	return nodeinfo
+	return http_client, nodeinfo
 }
 
 func StartInstance(endpoint string, reportPostChan chan ReportPost) {
-	nodeinfo := GetNodeInfo(endpoint)
+	http_client, nodeinfo := GetNodeInfo(endpoint)
+	ri_mutex.Lock()
+	m := runninginstances[endpoint]
 	if nodeinfo.Software.Name == "" {
-		m := runninginstances[endpoint]
 		m.Software = ""
 		m.LastRun = time.Now().Format(time.RFC3339)
 		m.Status = UNSUPPORTED_INSTANCE
-		ri_mutex.Lock()
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()
 		return
 	}
 
-	ri_mutex.Lock()
-	m := runninginstances[endpoint]
+	m.client = &http_client
 	if nodeinfo.Software.Name == "pleroma" {
 		log.Print("Starting " + endpoint + " as " + nodeinfo.Software.Name)
 		m.CaptureType = "Poll"
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()
-		PollMastodonPleroma(endpoint, reportPostChan)
+		PollMastodonPleroma(endpoint, reportPostChan, http_client)
 	} else if nodeinfo.Software.Name == "mastodon" {
 		log.Print("Starting " + endpoint + " as " + nodeinfo.Software.Name)
 		m.CaptureType = "Stream"

@@ -106,7 +106,7 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 		}
 
 		// Calculate the post hash
-		fmt.Fprint(posthash, newpost.Url)
+		fmt.Fprint(posthash, newpost.Uri)
 		fmt.Fprint(posthash, newpost.normalized)
 		fmt.Fprint(posthash, newpost.Account.Acct)
 		fmt.Fprint(posthash, newpost.Account.Display_name)

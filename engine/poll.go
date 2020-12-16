@@ -12,12 +12,12 @@ import (
 	"log"
 )
 
-func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
+func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_client http.Client) {
 	newposts := make([]ReportPost, 0)
 
 	min_id := ""
 
-	http_client := http.Client{}
+//	http_client := http.Client{}
 	parsing_error := 0
 	unprocess_error := 0
 	use_auth := false
@@ -45,7 +45,6 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 
 		}
 	}
-
 
 	for {
 		ri_mutex.Lock()
@@ -151,7 +150,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost) {
 			}
 
 			// Calculate the post hash
-			fmt.Fprint(posthash, newpost.Url)
+			fmt.Fprint(posthash, newpost.Uri)
 			fmt.Fprint(posthash, newpost.normalized)
 			fmt.Fprint(posthash, newpost.Account.Acct)
 			fmt.Fprint(posthash, newpost.Account.Display_name)
