@@ -51,7 +51,7 @@ type RunningInstance struct {
 	Status			int	`json:"status"`
 	LastRun			string `json:"lastrun"`
 	CaptureType		string `json:"capturetype"`
-	client			*http.Client
+	client			http.Client
 }
 
 type NodeInfoSoftware struct {
