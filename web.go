@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"github.com/jackc/pgx/pgxpool"
 )
 
 // CreateObject - Used by post web receiver
@@ -160,7 +161,7 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 			newpost.normalized = strings.ReplaceAll(newpost.normalized, "\t", " ")
 			newpost.normalized = spaceReg.ReplaceAllString(newpost.normalized, " ")
 			newpost.Account.Acct = realuser.PreferredUsername + "@" + newinstance
-			newpost.Account.Avatar = "ttt"
+			newpost.Account.Avatar = realuser.Icon.Url
 			newpost.Account.Bot = false
 			newpost.Account.Created_at = time.Now().Format(time.RFC3339)
 			newpost.Account.Display_name = realuser.Name
@@ -260,7 +261,7 @@ func errorHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("404 --> ", r.URL.Path)
 }
 
-func webmain(reportPostChan chan ReportPost) {
+func webmain(reportPostChan chan ReportPost, pool *pgxpool.Pool) {
 	http.HandleFunc("/.well-known/webfinger", webfinger)
 	http.HandleFunc("/.well-known/host-meta", hostmeta)
 	http.HandleFunc("/inbox", inboxHandler(reportPostChan))

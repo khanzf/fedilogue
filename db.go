@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/jackc/pgx/pgxpool"
 	"log"
+	"github.com/jackc/pgx/pgxpool"
 )
 
 func postHandler(reportPostChan chan ReportPost, pool *pgxpool.Pool) {

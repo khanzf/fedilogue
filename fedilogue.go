@@ -40,17 +40,15 @@ func main() {
 		log.Print("Autostarting " + endpoint)
 		ri_mutex.Lock()
 		_, exists := runninginstances[endpoint]
-		if exists == true {
-			log.Print("Already exists: " + endpoint)
-		} else {
+		if exists == false {
 			runninginstances[endpoint] = RunningInstance{}
-			go StartInstance(endpoint, reportPostChan)
+			go StartInstance(endpoint, reportPostChan, pool)
 		}
 		ri_mutex.Unlock()
 	}
 
-	go startctl(reportPostChan)
-	go webmain(reportPostChan)
+	go startctl(reportPostChan, pool)
+	go webmain(reportPostChan, pool)
 
 	runtime.Goexit()
 }

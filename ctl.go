@@ -8,9 +8,10 @@ import (
 	"log"
 	"net"
 	"os"
+	"github.com/jackc/pgx/pgxpool"
 )
 
-func startctl(reportPostChan chan ReportPost) {
+func startctl(reportPostChan chan ReportPost, pool *pgxpool.Pool) {
 	log.Print("Starting ctl listener on 127.0.0.1:5555")
 	l, err := net.Listen("tcp", "127.0.0.1:5555")
 	if err != nil {
@@ -32,12 +33,12 @@ func startctl(reportPostChan chan ReportPost) {
 
 	for {
 		c := <-commandClient // New client connection
-		go handleClient(c, reportPostChan)
+		go handleClient(c, reportPostChan, pool)
 	}
 
 }
 
-func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
+func handleClient(commandClient net.Conn, reportPostChan chan ReportPost, pool *pgxpool.Pool) {
 
 	sizebyte := make([]byte, 4)
 	var commandmap CommandMap
@@ -79,7 +80,7 @@ func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
 		} else {
 			responseback.Message = "Added: " + commandmap.Endpoint
 			runninginstances[commandmap.Endpoint] = RunningInstance{}
-			go StartInstance(commandmap.Endpoint, reportPostChan)
+			go StartInstance(commandmap.Endpoint, reportPostChan, pool)
 		}
 		ri_mutex.Unlock()
 	case "suspend":

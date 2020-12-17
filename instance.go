@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"github.com/jackc/pgx/pgxpool"
 )
 
 var p *bluemonday.Policy
@@ -70,7 +71,7 @@ func GetNodeInfo(endpoint string) (http.Client, NodeInfo) {
 	return http_client, nodeinfo
 }
 
-func StartInstance(endpoint string, reportPostChan chan ReportPost) {
+func StartInstance(endpoint string, reportPostChan chan ReportPost, pool *pgxpool.Pool) {
 	http_client, nodeinfo := GetNodeInfo(endpoint)
 	ri_mutex.Lock()
 	m := runninginstances[endpoint]
@@ -89,14 +90,14 @@ func StartInstance(endpoint string, reportPostChan chan ReportPost) {
 		m.CaptureType = "Poll"
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()
-		PollMastodonPleroma(endpoint, reportPostChan, http_client)
+		PollMastodonPleroma(endpoint, reportPostChan, http_client, pool)
 	} else if nodeinfo.Software.Name == "mastodon" {
 		log.Print("Starting " + endpoint + " as " + nodeinfo.Software.Name)
 		m.CaptureType = "Stream"
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()
-		PollMastodonPleroma(endpoint, reportPostChan, http_client)
-		StreamMastodon(endpoint, reportPostChan)
+//		PollMastodonPleroma(endpoint, reportPostChan, http_client, pool)
+		StreamMastodon(endpoint, reportPostChan, pool)
 	}
 
 }

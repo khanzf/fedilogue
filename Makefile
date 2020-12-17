@@ -5,7 +5,7 @@ build:
 	go build -o fedilogue $(FEDILOGUE_GOFILES) 
 	go build -o fedictl $(FEDICTL_GOFILES)
 run:
-	go run $(GOFILES)
+	go run $(FEDILOGUE_GOFILES)
 acctkey:
 	mkdir -p keys
 	openssl genrsa -out keys/acctprivate.pem 1024
