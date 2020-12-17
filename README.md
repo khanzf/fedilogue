@@ -34,9 +34,11 @@ go get github.com/microcosm-cc/bluemonday
 
 ### Build Fedilogue
 
+```
 git clone https://gitlab.com/khanzf/fedilogue
 cd fedilogue
 make
+```
 
 There should now be a `fedilogue` executable in the project directory.
 
