@@ -1,3 +1,5 @@
 fedilogue
 fedictl
 config.jsonc
+keys/*
+clients/*
