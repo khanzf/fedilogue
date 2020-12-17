@@ -10,25 +10,6 @@ import (
 	"io"
 )
 
-type CommandMap struct {
-	Type		string `json:"Type"`
-	Endpoint	string `json:"Endpoint"`
-}
-
-// Instance's new min_id value
-type RunningInstance struct {
-	Software		string `json:"software"`
-	Status			int	`json:"status"`
-	LastRun			string `json:"lastrun"`
-	CaptureType		string `json:"capturetype"`
-}
-
-type ResponseBack struct {
-	Type			string `json:"Type"`
-	Message			string `json:"Message"`
-	RunningInstances        map[string]RunningInstance `json:"RunningInstances"`
-}
-
 func main() {
 
 	shutdownPtr := flag.Bool("shutdown", false, "Shutdown server")
