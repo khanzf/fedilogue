@@ -19,6 +19,7 @@ const (
 	BAD_NODEINFO =			604
 	UNSUPPORTED_INSTANCE =		605
 	STREAM_ENDED =			606
+	KEEPALIVE =			607
 )
 
 // Parsing Unmarshal JSON type

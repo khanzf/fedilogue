@@ -61,8 +61,8 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 	ri_mutex.Lock()
 	m := runninginstances[endpoint]
 	m.Status = RUNNING
-	runninginstances[endpoint] = m
 	m.LastRun = "Streaming"
+	runninginstances[endpoint] = m
 	ri_mutex.Unlock()
 
 	s := bufio.NewScanner(resp.Body)
@@ -96,9 +96,41 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 		if newpost.Account.Acct == "" {
 			continue
 		}
-		posthash := sha1.New()
 
 		at_sign := strings.Index(newpost.Account.Acct, "@")
+		newinstance := newpost.Account.Acct[at_sign+1:]
+
+		// Trust the post if it comes from the same source
+		if newinstance != endpoint {
+			ri_mutex.Lock()
+			o, exist := runninginstances[newinstance]
+			ri_mutex.Unlock()
+			if exist == false {
+				o := RunningInstance{}
+				new_client := http.Client{}
+				o.client = new_client
+				o.Status = KEEPALIVE
+				ri_mutex.Lock()
+				runninginstances[newinstance] = o
+				ri_mutex.Unlock()
+			}
+
+			realuser, err := fetch_user_info(o.client, newpost.Account.Url)
+			if err != nil {
+				continue
+			}
+			realpost, err := fetch_post(o.client, newpost.Uri)
+			if err != nil {
+				continue
+			}
+
+			// Minor verification for now...
+			newpost.Account.Display_name = realuser.Name
+			newpost.Content = realpost.Content
+			newpost.Created_at = realpost.Published
+		}
+
+		posthash := sha1.New()
 
 		if at_sign == -1 {
 			at_sign = len(newpost.Account.Acct)
@@ -137,10 +169,9 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 		reportPostChan <- newpost
 
 		if settings.Crawl == true && StringExists(endpoint, settings.Banned) == false {
-				newinstance := newpost.Account.Acct[at_sign+1:]
 				ri_mutex.Lock()
-				_, exists := runninginstances[newinstance]
-				if exists == false {
+				o, exists := runninginstances[newinstance]
+				if exists == false || o.Status == KEEPALIVE {
 					m := RunningInstance{}
 					runninginstances[newinstance] = m
 					go StartInstance(newinstance, reportPostChan)
@@ -151,8 +182,9 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 	}
 
 	ri_mutex.Lock()
+	m = runninginstances[endpoint]
+	m.LastRun = time.Now().Format(time.RFC3339)
 	m.Status = STREAM_ENDED
 	runninginstances[endpoint] = m
-	m.LastRun = time.Now().Format(time.RFC3339)
 	ri_mutex.Unlock()
 }

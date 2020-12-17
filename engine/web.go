@@ -9,6 +9,7 @@ import (
 	"html"
 	"time"
 	"strings"
+	"crypto/sha1"
 	"os"
 )
 
@@ -96,6 +97,8 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 
 func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+
+
 		fmt.Println("PATH --> ", r.URL.Path)
 
 		body, err := ioutil.ReadAll(r.Body)
@@ -112,26 +115,55 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 		switch findtype.Type {
 		case "Create":
 			var createobject CreateObject
+			var newpost ReportPost
 
 			err = json.Unmarshal(findtype.Object, &createobject)
 			if err != nil {
-				fmt.Println("Ignore the post here")
+				return
 			}
-			fmt.Println("Content:      ", createobject.Content)
 
-			var newpost ReportPost
 			newpost.Uri = findtype.Id
+
+			start_slashes := strings.Index(createobject.Actor, "//") + 2
+			end_slashes := strings.Index(createobject.Actor[start_slashes:], "/")
+			newinstance := createobject.Actor[start_slashes:start_slashes+end_slashes]
+
+			// For now we are just verifying the user
+			ri_mutex.Lock()
+			o, exist := runninginstances[newinstance]
+			if exist == false {
+				o := RunningInstance{}
+				new_client := http.Client{}
+				o.client = new_client
+				o.Status = KEEPALIVE
+				runninginstances[newinstance] = o
+			}
+			ri_mutex.Unlock()
+
+			// This only needs to be done if the user does not exist in the database
+			realuser, err := fetch_user_info(o.client, createobject.Actor)
+			if err != nil {
+				return
+			}
+
+			posthash := sha1.New()
+			fmt.Fprint(posthash, newpost.Uri)
+			fmt.Fprint(posthash, newpost.normalized)
+			fmt.Fprint(posthash, newpost.Account.Acct)
+			fmt.Fprint(posthash, newpost.Account.Display_name)
+			newpost.posthash = posthash.Sum(nil)
+
 			newpost.Content = createobject.Content
 			newpost.Created_at = findtype.Published
 			newpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(newpost.Content)))
 			newpost.normalized = strings.ReplaceAll(newpost.normalized, "\t", " ")
 			newpost.normalized = spaceReg.ReplaceAllString(newpost.normalized, " ")
-			newpost.Account.Acct = "aaa@bbb"
+			newpost.Account.Acct = realuser.PreferredUsername + "@" + newinstance
 			newpost.Account.Avatar = "ttt"
 			newpost.Account.Bot = false
 			newpost.Account.Created_at = time.Now().Format(time.RFC3339)
-			newpost.Account.Display_name = "Fqrhqn"
-			newpost.Account.Url = "qwerty"
+			newpost.Account.Display_name = realuser.Name
+			newpost.Account.Url = createobject.Actor
 			reportPostChan <- newpost
 
 		case "Like":
@@ -141,15 +173,6 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 		default:
 			fmt.Println("Others --> " + findtype.Type)
 		}
-
-		fmt.Println("Actor:        ", findtype.Actor)
-		fmt.Println("Cc:           ", findtype.Cc)
-		fmt.Println("Id:           ", findtype.Id)
-		fmt.Println("Published:    ", findtype.Published)
-		fmt.Println("To:           ", findtype.To)
-		fmt.Println("Type:         ", findtype.Type)
-
-		fmt.Println("Object:       ", string(findtype.Object))
 	}
 }
 
