@@ -1,13 +1,13 @@
 package main
 
 import (
-	_ "net/http/pprof"
-	"net/http"
-	"sync"
-	"regexp"
-	"log"
 	"github.com/microcosm-cc/bluemonday"
+	"log"
+	"net/http"
+	_ "net/http/pprof"
+	"regexp"
 	"runtime"
+	"sync"
 )
 
 // Current instances
@@ -27,7 +27,7 @@ func main() {
 	getSettings()
 	go startpprof()
 
-	pool := get_db_pool()
+	pool := getDbPool()
 
 	for i := 0; i < settings.Database.Workers; i++ {
 		go postHandler(reportPostChan, pool)

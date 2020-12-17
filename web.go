@@ -1,35 +1,37 @@
 package main
 
 import (
+	"crypto/sha1"
+	"encoding/json"
 	"fmt"
+	"html"
+	"io/ioutil"
 	"log"
 	"net/http"
-	"encoding/json"
-	"io/ioutil"
-	"html"
-	"time"
-	"strings"
-	"crypto/sha1"
 	"os"
+	"strings"
+	"time"
 )
 
+// CreateObject - Used by post web receiver
 type CreateObject struct {
-	Actor			string `json:"actor"`
-	Cc			[]string `json:"cc"`
-	Content			string `json:"content"`
-	To			[]string `json:"to"`
-	Type		string `json:"type"`
+	Actor   string   `json:"actor"`
+	Cc      []string `json:"cc"`
+	Content string   `json:"content"`
+	To      []string `json:"to"`
+	Type    string   `json:"type"`
 }
 
+// CreateObject - Used by post web receiver
 type FindType struct {
-	Actor			string `json:"actor"`
-	Cc			[]string `json:"cc"`
+	Actor string   `json:"actor"`
+	Cc    []string `json:"cc"`
 	//Object			interface{} `json:"Object"`
-	Object		json.RawMessage `json:"Object"`
-	Id			string `json:"id"`
-	Published		string `json:"published"`
-	To			[]string `json:"to"`
-	Type			string `json:"type"`
+	Object    json.RawMessage `json:"Object"`
+	ID        string          `json:"id"`
+	Published string          `json:"published"`
+	To        []string        `json:"to"`
+	Type      string          `json:"type"`
 }
 
 func hostmeta(w http.ResponseWriter, r *http.Request) {
@@ -79,7 +81,7 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 
 	if exists {
 		resource := resourceRaw[0]
-		if resource != "acct:fedilogue@" + host {
+		if resource != "acct:fedilogue@"+host {
 			fmt.Println("Writes properly but wrong acct")
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			fmt.Fprintf(w, webfingerstr)
@@ -97,7 +99,6 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 
 func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-
 
 		fmt.Println("PATH --> ", r.URL.Path)
 
@@ -122,19 +123,19 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 				return
 			}
 
-			newpost.Uri = findtype.Id
+			newpost.Uri = findtype.ID
 
-			start_slashes := strings.Index(createobject.Actor, "//") + 2
-			end_slashes := strings.Index(createobject.Actor[start_slashes:], "/")
-			newinstance := createobject.Actor[start_slashes:start_slashes+end_slashes]
+			startSlashes := strings.Index(createobject.Actor, "//") + 2
+			endSlashes := strings.Index(createobject.Actor[startSlashes:], "/")
+			newinstance := createobject.Actor[startSlashes : startSlashes+endSlashes]
 
 			// For now we are just verifying the user
 			ri_mutex.Lock()
 			o, exist := runninginstances[newinstance]
 			if exist == false {
 				o := RunningInstance{}
-				new_client := http.Client{}
-				o.client = new_client
+				newClient := http.Client{}
+				o.client = newClient
 				o.Status = KEEPALIVE
 				runninginstances[newinstance] = o
 			}
@@ -176,12 +177,12 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 	}
 }
 
-func users_fedilogue_followers(w http.ResponseWriter, r *http.Request) {
+func usersFedilogueFollowers(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("PATH --> ", r.URL.Path)
 	host := r.Host
-	contextlist := map[string]string {"@language":"und"}
+	contextlist := map[string]string{"@language": "und"}
 
-	context := []interface{} {"https://www.w3.org/ns/activitystreams", "https://" + host + "/schemas/litepub-0.1.jsonld", contextlist}
+	context := []interface{}{"https://www.w3.org/ns/activitystreams", "https://" + host + "/schemas/litepub-0.1.jsonld", contextlist}
 	followersmap := make(map[string]interface{})
 	followersmap["@context"] = context
 
@@ -192,7 +193,7 @@ func users_fedilogue_followers(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, staticjson)
 }
 
-func users_fedilogue_following(w http.ResponseWriter, r *http.Request) {
+func usersFedilogueFollowing(w http.ResponseWriter, r *http.Request) {
 	host := r.Host
 	fmt.Println("PATH --> ", r.URL.Path)
 	staticjson := "{\"@context\": [\"https://www.w3.org/ns/activitystreams\", \"https://" + host + "/schemas/litepub-0.1.jsonld\", {\"@language\": \"und\"}], \"first\": {\"id\": \"https://" + host + "/users/fedilogue/following?page=1\", \"orderedItems\": [], \"partOf\": \"https://" + host + "/users/fedilogue/following\", \"totalItems\": 0, \"type\": \"OrderedCollectionPage\"}, \"id\": \"https://" + host + "/users/fedilogue/following\", \"totalItems\": 0, \"type\": \"OrderedCollection\"}"
@@ -200,7 +201,7 @@ func users_fedilogue_following(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, staticjson)
 }
 
-func users_fedilogue(w http.ResponseWriter, r *http.Request) {
+func usersFedilogue(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("PATH --> ", r.URL.Path)
 	host := r.Host
 
@@ -215,15 +216,15 @@ func users_fedilogue(w http.ResponseWriter, r *http.Request) {
 
 	publickeypemstr := string(publickeybin)
 
-	publicKey := map[string]string {"id":"https://" + host + "/users/fedilogue#main-key", "owner": "https://" + host + "/users/fedilogue", "publicKeyPem": publickeypemstr}
+	publicKey := map[string]string{"id": "https://" + host + "/users/fedilogue#main-key", "owner": "https://" + host + "/users/fedilogue", "publicKeyPem": publickeypemstr}
 
 	capabilities := map[string]bool{}
 	tag := []string{}
-	contextlist := map[string]string {"@language":"und"}
+	contextlist := map[string]string{"@language": "und"}
 	attachment := []string{}
-	endpoints := map[string]string {"oauthAuthorizationEndpoint":"https://" + host+ "/oauth/authorize", "oauthRegistrationEndpoint": "https://" + host + "/api/v1/apps", "oauthTokenEndpoint": "https://" + host + "/oauth/token", "sharedInbox": "https://" + host + "/inbox", "uploadMedia": "https://" + host + "/api/ap/upload_media"}
+	endpoints := map[string]string{"oauthAuthorizationEndpoint": "https://" + host + "/oauth/authorize", "oauthRegistrationEndpoint": "https://" + host + "/api/v1/apps", "oauthTokenEndpoint": "https://" + host + "/oauth/token", "sharedInbox": "https://" + host + "/inbox", "uploadMedia": "https://" + host + "/api/ap/upload_media"}
 
-	context := []interface{} {"https://www.w3.org/ns/activitystreams", "https://" + host + "/schemas/litepub-0.1.jsonld", contextlist}
+	context := []interface{}{"https://www.w3.org/ns/activitystreams", "https://" + host + "/schemas/litepub-0.1.jsonld", contextlist}
 	userjsonmap := make(map[string]interface{})
 	userjsonmap["@context"] = context
 	userjsonmap["attachment"] = attachment
@@ -263,9 +264,9 @@ func webmain(reportPostChan chan ReportPost) {
 	http.HandleFunc("/.well-known/webfinger", webfinger)
 	http.HandleFunc("/.well-known/host-meta", hostmeta)
 	http.HandleFunc("/inbox", inboxHandler(reportPostChan))
-	http.HandleFunc("/users/fedilogue", users_fedilogue)
-	http.HandleFunc("/users/fedilogue/followers", users_fedilogue_followers)
-	http.HandleFunc("/users/fedilogue/following", users_fedilogue_following)
+	http.HandleFunc("/users/fedilogue", usersFedilogue)
+	http.HandleFunc("/users/fedilogue/followers", usersFedilogueFollowers)
+	http.HandleFunc("/users/fedilogue/following", usersFedilogueFollowing)
 	http.HandleFunc("/", errorHandler)
 	log.Print("Starting HTTP inbox on port 8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))

@@ -1,25 +1,25 @@
 package main
 
 import (
-	"net/http"
-	"encoding/json"
-	"bytes"
 	"bufio"
-	"log"
-	"io/ioutil"
+	"bytes"
+	"encoding/json"
 	"io"
+	"io/ioutil"
+	"log"
+	"net/http"
 	"os"
 )
 
 type OAuth struct {
-	Access_token	string	`"json:access_token"`
-	Created_at	int	`"json:created_at"`
-	Expires_in	int64	`"json:Expires_in"`
-	Refresh_token	string	`"json:refresh_token"`
+	Access_token  string `"json:access_token"`
+	Created_at    int    `"json:created_at"`
+	Expires_in    int64  `"json:Expires_in"`
+	Refresh_token string `"json:refresh_token"`
 }
 
 type authError struct {
-	msg	string
+	msg string
 }
 
 func (e *authError) Error() string {
@@ -38,7 +38,7 @@ func register_client(endpoint string, http_client *http.Client) (string, string,
 
 	resp, err := http_client.Post(api_base_apps, "application/json", requestBodybytes)
 	if err != nil {
-		log.Fatal("Unable to connect to " + api_base_apps + " ", err)
+		log.Fatal("Unable to connect to "+api_base_apps+" ", err)
 	}
 
 	body, err := ioutil.ReadAll(resp.Body)
@@ -59,17 +59,17 @@ func register_client(endpoint string, http_client *http.Client) (string, string,
 
 	f, err := os.Create("clients/" + endpoint)
 	if err != nil {
-		log.Print("Unable to create " + client_file + ": ", err)
+		log.Print("Unable to create "+client_file+": ", err)
 		return bodymap["client_id"], bodymap["client_secret"], nil
 	}
 	defer f.Close()
 
-	_, err = io.WriteString(f, bodymap["client_id"] + "\n")
+	_, err = io.WriteString(f, bodymap["client_id"]+"\n")
 	if err != nil {
 		log.Print("Unable to write client_id line: ", err)
 		return bodymap["client_id"], bodymap["client_secret"], nil
 	}
-	_, err = io.WriteString(f, bodymap["client_secret"] + "\n")
+	_, err = io.WriteString(f, bodymap["client_secret"]+"\n")
 	if err != nil {
 		log.Print("Unable to write client_secret line: ", err)
 		return bodymap["client_id"], bodymap["client_secret"], nil
@@ -110,13 +110,13 @@ func get_client(endpoint string, http_client *http.Client) (string, string, erro
 
 func oauth_login(endpoint string, username string, password string, client_id string, client_secret string) (OAuth, error) {
 	authMap, err := json.Marshal(map[string]string{
-		"username": username,
-		"password": password,
-		"redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
-		"grant_type": "password",
-		"client_name": "Tusky",
-		"scope": "read write follow push",
-		"client_id": client_id,
+		"username":      username,
+		"password":      password,
+		"redirect_uri":  "urn:ietf:wg:oauth:2.0:oob",
+		"grant_type":    "password",
+		"client_name":   "Tusky",
+		"scope":         "read write follow push",
+		"client_id":     client_id,
 		"client_secret": client_secret,
 	})
 
@@ -127,9 +127,9 @@ func oauth_login(endpoint string, username string, password string, client_id st
 
 	authMapbytes := bytes.NewBuffer(authMap)
 
-	resp, err := http.Post("https://" + endpoint + "/oauth/token", "application/json", authMapbytes)
+	resp, err := http.Post("https://"+endpoint+"/oauth/token", "application/json", authMapbytes)
 	if err != nil {
-		log.Print("Cannot connect to " + endpoint + ": ", err)
+		log.Print("Cannot connect to "+endpoint+": ", err)
 		return OAuth{}, err
 	}
 
@@ -157,19 +157,19 @@ func oauth_login(endpoint string, username string, password string, client_id st
 
 func oauth_refresh(endpoint string, client_id string, client_secret string, refresh_token string) (OAuth, error) {
 	authMap, err := json.Marshal(map[string]string{
-		"redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
-		"grant_type": "refresh_token",
-		"scope": "read write follow push",
+		"redirect_uri":  "urn:ietf:wg:oauth:2.0:oob",
+		"grant_type":    "refresh_token",
+		"scope":         "read write follow push",
 		"refresh_token": refresh_token,
-		"client_id": client_id,
+		"client_id":     client_id,
 		"client_secret": client_secret,
 	})
 
 	authMapbytes := bytes.NewBuffer(authMap)
 
-	resp, err := http.Post("https://" + endpoint + "/oauth/token", "application/json", authMapbytes)
+	resp, err := http.Post("https://"+endpoint+"/oauth/token", "application/json", authMapbytes)
 	if err != nil {
-		log.Print("Cannot connect to " + endpoint + ": ", err)
+		log.Print("Cannot connect to "+endpoint+": ", err)
 		return OAuth{}, err
 	}
 

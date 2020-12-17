@@ -1,56 +1,61 @@
 package main
 
 import (
-	"io/ioutil"
 	"encoding/json"
-	"muzzammil.xyz/jsonc"
+	"io/ioutil"
 	"log"
+	"muzzammil.xyz/jsonc"
 )
 
+// Database - Database configuration used by config.go
 type Database struct {
-	Host		string	`"json:host"`
-	Port		int	`"json:port"`
-	Username	string	`"json:username"`
-	Password	string	`"json:password"`
-	Workers		int	`"json:workers"`
+	Host     string `"json:host"`
+	Port     int    `"json:port"`
+	Username string `"json:username"`
+	Password string `"json:password"`
+	Workers  int    `"json:workers"`
 }
 
+// MassFollower - Mass follower configuration used by config.go
 type MassFollower struct {
-	Acct		string	`"json:acct"`
-	Name		string	`"json:name"`
-	Summary		string	`"json:summary"`
-	FollowingCount	int	`"json:followingcount"`
-	FollowLimit	int	`"json:followlimit"`
+	Acct           string `"json:acct"`
+	Name           string `"json:name"`
+	Summary        string `"json:summary"`
+	FollowingCount int    `"json:followingcount"`
+	FollowLimit    int    `"json:followlimit"`
 }
 
+// ExtAccount - External account configuration used by config.go
 type ExtAccount struct {
-	Username	string	`"json:username"`
-	Password	string	`"json:password"`
-	Endpoint	string	`"json:endpoint"`
-	Followlimit	int	`"json:followlimit"`
+	Username    string `"json:username"`
+	Password    string `"json:password"`
+	Endpoint    string `"json:endpoint"`
+	Followlimit int    `"json:followlimit"`
 }
 
+// Proxy - Configuration file proxy settings
 type Proxy struct {
-	Host		string	`"json:host"`
-	Port		int	`"json:port"`
-	Username	string	`"json:username'`
-	Password	string	`"json:password"`
+	Host     string `"json:host"`
+	Port     int    `"json:port"`
+	Username string `"json:username'`
+	Password string `"json:password"`
 }
 
+// Settings - Configuration file structure
 type Settings struct {
-	Autostart	[]string	`"json:autostart"`
-	Crawl		bool		`"json:crawl"`
-	Banned		[]string	`"json:banned"`
-	Alwaysbot	[]string	`"json:alwaysbot"`
-	Proxies		[]Proxy		`"json:proxies"`
-	Externalaccounts	[]ExtAccount	`"json:externalaccounts"`
-	MassFollowers	[]MassFollower	`"json:massfollowers"`
-	Database	Database	`"json:database"`
+	Autostart        []string       `"json:autostart"`
+	Crawl            bool           `"json:crawl"`
+	Banned           []string       `"json:banned"`
+	Alwaysbot        []string       `"json:alwaysbot"`
+	Proxies          []Proxy        `"json:proxies"`
+	Externalaccounts []ExtAccount   `"json:externalaccounts"`
+	MassFollowers    []MassFollower `"json:massfollowers"`
+	Database         Database       `"json:database"`
 }
 
 var settings Settings
 
-func StringExists(needle string, haystack []string) (bool) {
+func stringexists(needle string, haystack []string) bool {
 	for _, check := range haystack {
 		if check == needle {
 			return true
@@ -61,7 +66,7 @@ func StringExists(needle string, haystack []string) (bool) {
 
 func getSettings() {
 	c, err := ioutil.ReadFile("config.jsonc")
-	if (err != nil) {
+	if err != nil {
 		log.Fatal("Unable to open config.jsonc, exiting: ", err)
 	}
 	jsoncbin := jsonc.ToJSON(c) // Calling jsonc.ToJSON() to convert JSONC to JSON

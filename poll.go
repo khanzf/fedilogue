@@ -1,59 +1,58 @@
 package main
 
 import (
-	"encoding/json"
 	"crypto/sha1"
+	"encoding/json"
+	"fmt"
+	"html"
 	"io/ioutil"
+	"log"
 	"net/http"
 	"strings"
-	"html"
 	"time"
-	"fmt"
-	"log"
 )
 
 type ImageData struct {
-	Type	string `"json:type"`
-	Url		string `"json:url"`
+	Type string `"json:type"`
+	Url  string `"json:url"`
 }
 
 type PublicKeyData struct {
-	Id		string	`"json:id"`
-	Owner	string	`"json:owner"`
-	PublicKeyPem	string	`"json:publicKeyPem"`
+	Id           string `"json:id"`
+	Owner        string `"json:owner"`
+	PublicKeyPem string `"json:publicKeyPem"`
 }
 
 type UserInfo struct {
-	Id		string	`"json:id"`
-	Type	string	`"json:type"`
-	Following	string	`"json:following"`
-	Followers	string	`"json:followers"`
-	Inbox	string		`"json:inbox"`
-	Outbox	string	`"json:outbox"`
-	Featured	string	`"json:featured"`
-	PreferredUsername	string	`"json:preferredUsername"`
-	PublicKey PublicKeyData `"json:publicKeyPem"`
-	Name	string	`"json:name"`
-	Summary	string	`"json:summary"`
-	Url	string	`"json:Url"`
+	Id                string        `"json:id"`
+	Type              string        `"json:type"`
+	Following         string        `"json:following"`
+	Followers         string        `"json:followers"`
+	Inbox             string        `"json:inbox"`
+	Outbox            string        `"json:outbox"`
+	Featured          string        `"json:featured"`
+	PreferredUsername string        `"json:preferredUsername"`
+	PublicKey         PublicKeyData `"json:publicKeyPem"`
+	Name              string        `"json:name"`
+	Summary           string        `"json:summary"`
+	Url               string        `"json:Url"`
 
-
-//	ManuallyApprovesFollowers	string	`"json:manuallyApprovesFollowers"`
-//	Discoverable	bool	`"json:discoverable"`
+	//	ManuallyApprovesFollowers	string	`"json:manuallyApprovesFollowers"`
+	//	Discoverable	bool	`"json:discoverable"`
 }
 
 type PostInfo struct {
-	Id		string	`"json:id"`
-	Type	string	`"json:type"`
-	Published	string	`"json:published"`
-	Url	string	`"json:Url"`
-	Content	string	`"json:content"`
+	Id        string `"json:id"`
+	Type      string `"json:type"`
+	Published string `"json:published"`
+	Url       string `"json:Url"`
+	Content   string `"json:content"`
 }
 
 func fetch_user_info(http_client http.Client, uri string) (UserInfo, error) {
 	var userinfo UserInfo
 
-//	http_client := http.Client{}
+	//	http_client := http.Client{}
 	req, err := http.NewRequest(http.MethodGet, uri, nil)
 	if err != nil {
 		return UserInfo{}, err
@@ -74,7 +73,6 @@ func fetch_user_info(http_client http.Client, uri string) (UserInfo, error) {
 
 	return userinfo, nil
 }
-
 
 func fetch_post(http_client http.Client, uri string) (PostInfo, error) {
 	var postinfo PostInfo
@@ -118,7 +116,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 	for _, extaccount := range settings.Externalaccounts {
 		if extaccount.Endpoint == endpoint {
 			use_auth = true
-			client_id, client_secret, err = get_client(endpoint, &http_client);
+			client_id, client_secret, err = get_client(endpoint, &http_client)
 			if err != nil {
 				log.Fatal("Unable to register client: ", err)
 			}
@@ -146,7 +144,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 		}
 
 		if use_auth == true {
-			if time.Now().Unix() > last_refresh + oauthData.Expires_in {
+			if time.Now().Unix() > last_refresh+oauthData.Expires_in {
 				oauthData, err = oauth_refresh(endpoint, client_id, client_secret, oauthData.Refresh_token)
 				if err != nil {
 					log.Print("Unable to refresh: ", err)
@@ -169,7 +167,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 		}
 
 		if resp.StatusCode == TOOMANYREQUESTS { // Short Delay, 30 seconds
-			log.Print("Delaying " + endpoint + ", gave status ", resp.StatusCode, ", 1 hour delay")
+			log.Print("Delaying "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = resp.StatusCode
@@ -183,7 +181,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 			time.Sleep(time.Second * 30)
 			continue
 		} else if resp.StatusCode == INTERNAL_ERROR { // Longer delay, 1 hour
-			log.Print("Suspending " + endpoint + ", gave status ", resp.StatusCode, ", 1 hour delay")
+			log.Print("Suspending "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = 765
@@ -193,7 +191,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 			time.Sleep(time.Second * 3600)
 			continue
 		} else if resp.StatusCode != 200 { // Crash
-			log.Print("Terminating " + endpoint + ", gave status ", resp.StatusCode)
+			log.Print("Terminating "+endpoint+", gave status ", resp.StatusCode)
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = resp.StatusCode
@@ -303,14 +301,14 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 			}
 
 			// Only done if we are crawling
-			if settings.Crawl == true && StringExists(endpoint, settings.Banned) == false {
+			if settings.Crawl == true && stringexists(endpoint, settings.Banned) == false {
 				// Skip over this if its the same as the endpoint
 				if newinstance == endpoint {
 					continue
 				}
 				ri_mutex.Lock()
 				o, exists := runninginstances[newinstance]
-				if exists == false  || o.Status == KEEPALIVE {
+				if exists == false || o.Status == KEEPALIVE {
 					m := RunningInstance{}
 					runninginstances[newinstance] = m
 					go StartInstance(newinstance, reportPostChan)

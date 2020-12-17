@@ -1,15 +1,15 @@
 package main
 
 import (
-	"net/http"
-	"encoding/json"
-	"crypto/sha1"
-	"strings"
 	"bufio"
-	"time"
+	"crypto/sha1"
+	"encoding/json"
+	"fmt"
 	"html"
 	"log"
-	"fmt"
+	"net/http"
+	"strings"
+	"time"
 )
 
 func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
@@ -29,10 +29,10 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 
 	for _, extaccount := range settings.Externalaccounts {
 		if extaccount.Endpoint == endpoint {
-//			use_auth = true
+			//			use_auth = true
 			get_client(endpoint, &http_client)
 
-			client_id, client_secret, err = get_client(endpoint, &http_client);
+			client_id, client_secret, err = get_client(endpoint, &http_client)
 			if err != nil {
 				log.Fatal("Unable to register client: ", err)
 			}
@@ -43,9 +43,8 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 				return
 			}
 			// This needs to updated with the time
-//			last_refresh := time.Now().Unix()
+			//			last_refresh := time.Now().Unix()
 			_ = time.Now().Unix()
-
 
 			req.Header.Add("Authorization", oauthData.Access_token)
 
@@ -168,16 +167,16 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 		// Reporting post
 		reportPostChan <- newpost
 
-		if settings.Crawl == true && StringExists(endpoint, settings.Banned) == false {
-				ri_mutex.Lock()
-				o, exists := runninginstances[newinstance]
-				if exists == false || o.Status == KEEPALIVE {
-					m := RunningInstance{}
-					runninginstances[newinstance] = m
-					go StartInstance(newinstance, reportPostChan)
-				}
+		if settings.Crawl == true && stringexists(endpoint, settings.Banned) == false {
+			ri_mutex.Lock()
+			o, exists := runninginstances[newinstance]
+			if exists == false || o.Status == KEEPALIVE {
+				m := RunningInstance{}
+				runninginstances[newinstance] = m
+				go StartInstance(newinstance, reportPostChan)
+			}
 
-				ri_mutex.Unlock()
+			ri_mutex.Unlock()
 		}
 	}
 

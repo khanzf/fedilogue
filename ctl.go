@@ -4,9 +4,9 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"net"
-	"log"
 	"io"
+	"log"
+	"net"
 	"os"
 )
 
@@ -31,7 +31,7 @@ func startctl(reportPostChan chan ReportPost) {
 	}(l)
 
 	for {
-		c := <-commandClient	// New client connection
+		c := <-commandClient // New client connection
 		go handleClient(c, reportPostChan)
 	}
 
@@ -89,7 +89,6 @@ func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
 	default:
 		fmt.Println("Something else")
 	}
-
 
 	responseback.Type = "status"
 	responseback.RunningInstances = runninginstances

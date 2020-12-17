@@ -1,14 +1,14 @@
 package main
 
 import (
-	"github.com/microcosm-cc/bluemonday"
 	"encoding/json"
+	"github.com/microcosm-cc/bluemonday"
 	"io/ioutil"
-	"net/http"
-	"strings"
-	"regexp"
-	"time"
 	"log"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
 )
 
 var p *bluemonday.Policy
@@ -19,7 +19,7 @@ func GetNodeInfo(endpoint string) (http.Client, NodeInfo) {
 	/* Checking order
 	 * Mastodon/Pleroma
 	 * Um..nothing else yet
-	*/
+	 */
 	pleromastodon_nodeinfo_uri := "https://" + endpoint + "/nodeinfo/2.0.json"
 	http_client := http.Client{}
 	pleromastodon_api_resp, err := http_client.Get(pleromastodon_nodeinfo_uri)
