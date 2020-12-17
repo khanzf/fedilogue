@@ -46,7 +46,7 @@ There should now be a `fedilogue` executable in the project directory.
 
 Fedilogue is configured by the `config.jsonc` file. Start by copying the `config.jsonc.sample` file to
 `config.jsonc` and edit the file with your use-case values. The configuration file is written in jsonc and
-has enclosed 
+has enclosed explanations that should be self-explanatory.
 
 ## Contact
 
