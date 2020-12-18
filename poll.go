@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"github.com/jackc/pgx/pgxpool"
 )
 
 type ImageData struct {
@@ -54,6 +53,23 @@ type PostInfo struct {
 
 func fetch_user_info(http_client http.Client, uri string) (UserInfo, error) {
 	var userinfo UserInfo
+	accounttype, err := check_user(uri)
+	if err == nil {
+		userinfo.Id = uri
+		userinfo.Type = uri
+		if accounttype.Bot {
+			userinfo.Type = "Bot"
+		} else {
+			userinfo.Type = "Person"
+		}
+		userinfo.PreferredUsername = accounttype.Display_name
+//		userInfo.Url = Icon =
+//		userInfo.iconData = ImageData
+		userinfo.Icon.Type = "Image"
+		userinfo.Icon.Url = accounttype.Avatar
+		log.Print("This exit path!!!")
+		return userinfo, nil
+	}
 
 	req, err := http.NewRequest(http.MethodGet, uri, nil)
 	if err != nil {
@@ -100,7 +116,7 @@ func fetch_post(http_client http.Client, uri string) (PostInfo, error) {
 	return postinfo, nil
 }
 
-func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_client http.Client, pool *pgxpool.Pool) {
+func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_client http.Client) {
 	newposts := make([]ReportPost, 0)
 
 	min_id := ""
@@ -313,7 +329,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 				if exists == false || o.Status == KEEPALIVE {
 					m := RunningInstance{}
 					runninginstances[newinstance] = m
-					go StartInstance(newinstance, reportPostChan, pool)
+					go StartInstance(newinstance, reportPostChan)
 				}
 
 				ri_mutex.Unlock()

@@ -10,10 +10,9 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"github.com/jackc/pgx/pgxpool"
 )
 
-func StreamMastodon(endpoint string, reportPostChan chan ReportPost, pool *pgxpool.Pool) {
+func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 	http_client := http.Client{}
 
 	var client_id string
@@ -174,7 +173,7 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost, pool *pgxpo
 			if exists == false || o.Status == KEEPALIVE {
 				m := RunningInstance{}
 				runninginstances[newinstance] = m
-				go StartInstance(newinstance, reportPostChan, pool)
+				go StartInstance(newinstance, reportPostChan)
 			}
 
 			ri_mutex.Unlock()

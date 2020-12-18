@@ -5,16 +5,39 @@ import (
 	"fmt"
 	"log"
 	"github.com/jackc/pgx/pgxpool"
+	"github.com/davecgh/go-spew/spew"
+	"time"
 )
 
-func postHandler(reportPostChan chan ReportPost, pool *pgxpool.Pool) {
+func postHandler(reportPostChan chan ReportPost) {
 	for { // Write posts
 		v := <-reportPostChan
-		go writePost(pool, v)
+		go writePost(v)
 	}
 }
 
-func writePost(pool *pgxpool.Pool, reportpost ReportPost) {
+func check_user(uri string) (AccountType, error) {
+	conn, _:= pool.Acquire(context.Background())
+	defer conn.Release()
+
+	var accountData AccountType
+
+	//var q string
+	//var Acct string
+	//err := conn.QueryRow(context.Background(), "SELECT acct, avatar, bot, created_at, display_name FROM accounts WHERE uri = $1", uri).Scan(&accountData.Acct, &(accountData.Avatar), &(q), &accountData.Created_at, &accountData.Display_name)
+	var timez time.Time
+	row := conn.QueryRow(context.Background(), "SELECT acct, avatar, bot, created_at, display_name, FROM accounts WHERE uri = $1", uri)
+	err := row.Scan(&accountData.Acct, &accountData.Avatar, &accountData.Bot, &timez, &accountData.Display_name)
+	if err != nil {
+		return accountData, err
+	}
+	accountData.Url = uri
+	accountData.Created_at = timez.Format(time.RFC3339)
+	spew.Dump(accountData)
+	return accountData, err
+}
+
+func writePost(reportpost ReportPost) {
 	conn, err := pool.Acquire(context.Background())
 	if err != nil {
 		log.Fatal("Error connecting to database:", err)

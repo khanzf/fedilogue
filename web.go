@@ -11,7 +11,6 @@ import (
 	"os"
 	"strings"
 	"time"
-	"github.com/jackc/pgx/pgxpool"
 )
 
 // CreateObject - Used by post web receiver
@@ -23,11 +22,10 @@ type CreateObject struct {
 	Type    string   `json:"type"`
 }
 
-// CreateObject - Used by post web receiver
-type FindType struct {
+// RelayBase - The base object used by web receiver
+type RelayBase struct {
 	Actor string   `json:"actor"`
 	Cc    []string `json:"cc"`
-	//Object			interface{} `json:"Object"`
 	Object    json.RawMessage `json:"Object"`
 	ID        string          `json:"id"`
 	Published string          `json:"published"`
@@ -90,7 +88,6 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		fmt.Fprintf(w, webfingerstr)
-		fmt.Println("Writes properly")
 	} else {
 		fmt.Println(query)
 		w.WriteHeader(http.StatusNotFound)
@@ -109,7 +106,7 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 			return
 		}
 
-		var findtype FindType
+		var findtype RelayBase
 		err = json.Unmarshal(body, &findtype)
 
 		fmt.Println(string(body))
@@ -143,7 +140,9 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 			ri_mutex.Unlock()
 
 			// This only needs to be done if the user does not exist in the database
+			log.Print("Actor object: ", createobject.Actor)
 			realuser, err := fetch_user_info(o.client, createobject.Actor)
+			_, _ = check_user(createobject.Actor)
 			if err != nil {
 				return
 			}
@@ -261,7 +260,7 @@ func errorHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("404 --> ", r.URL.Path)
 }
 
-func webmain(reportPostChan chan ReportPost, pool *pgxpool.Pool) {
+func webmain(reportPostChan chan ReportPost) {
 	http.HandleFunc("/.well-known/webfinger", webfinger)
 	http.HandleFunc("/.well-known/host-meta", hostmeta)
 	http.HandleFunc("/inbox", inboxHandler(reportPostChan))

@@ -8,11 +8,13 @@ import (
 	"regexp"
 	"runtime"
 	"sync"
+	"github.com/jackc/pgx/pgxpool"
 )
 
 // Current instances
 var runninginstances map[string]RunningInstance
 var ri_mutex = &sync.Mutex{}
+var pool *pgxpool.Pool
 
 func startpprof() {
 	log.Print("Starting http/pprof on :7777")
@@ -27,10 +29,10 @@ func main() {
 	getSettings()
 	go startpprof()
 
-	pool := getDbPool()
+	pool = getDbPool()
 
 	for i := 0; i < settings.Database.Workers; i++ {
-		go postHandler(reportPostChan, pool)
+		go postHandler(reportPostChan)
 	}
 
 	p = bluemonday.NewPolicy()
@@ -42,13 +44,13 @@ func main() {
 		_, exists := runninginstances[endpoint]
 		if exists == false {
 			runninginstances[endpoint] = RunningInstance{}
-			go StartInstance(endpoint, reportPostChan, pool)
+			go StartInstance(endpoint, reportPostChan)
 		}
 		ri_mutex.Unlock()
 	}
 
-	go startctl(reportPostChan, pool)
-	go webmain(reportPostChan, pool)
+	go startctl(reportPostChan)
+	go webmain(reportPostChan)
 
 	runtime.Goexit()
 }
