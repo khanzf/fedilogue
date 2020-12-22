@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"log"
 	"encoding/json"
@@ -73,7 +72,6 @@ func requestConn() {
 	conn, _:= pool.Acquire(context.Background())
 	defer conn.Release()
 	for connRequest := range requestconnchan {
-		fmt.Println("Sending request")
 		connRequest.conn <-conn
 		_ = <-connRequest.b
 	}
@@ -113,17 +111,13 @@ func check_post(uri string) (PostJson, error) {
 	close(connrequest.b)
 
 	if err == nil {
-		fmt.Println("First return!")
 		return postjson, nil
 	}
-	log.Print(uri)
-
 	endslash := strings.Index(uri[8:], "/")
 	postjson.instance = uri[8:endslash+8]
 
 
 	o := GetHTTPSession(postjson.instance)
-//	client := o.client
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Add("Accept", "application/ld+json")
 
@@ -135,7 +129,7 @@ func check_post(uri string) (PostJson, error) {
 	}
 
 	if postjson.InReplyTo != "" && postjson.InReplyTo != uri {
-		log.Print("GOING INTO NEW POST: ", postjson.InReplyTo)
+		log.Print("GOING INTO NEW POST: " + postjson.InReplyTo + " " + uri)
 		go check_post(postjson.InReplyTo)
 	}
 
@@ -148,7 +142,7 @@ func check_post(uri string) (PostJson, error) {
 
 	myconn = <-connrequest.conn
 
-	_, err = myconn.Exec(context.Background(), "INSERT INTO posts (id, inReplyTo, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
+	_, err = myconn.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
 	close(connrequest.b)
 	if err != nil {
 		log.Print("INSERT posts ", err)
@@ -157,12 +151,9 @@ func check_post(uri string) (PostJson, error) {
 
 	for _, to := range postjson.To {
 		if to != "https://www.w3.org/ns/activitystreams#Public" {
-			log.Print("Going into: " + to)
 			go check_user(to)
 		}
 	}
-
-	fmt.Println("Second return")
 
 	return postjson, nil
 }
@@ -184,7 +175,6 @@ func check_user(uri string) (UserJson, error) {
 	close(connrequest.b)
 
 	if err == nil {
-		fmt.Println("First return!")
 		return userjson, nil
 	}
 	endslash := strings.Index(uri[8:], "/")
@@ -219,8 +209,6 @@ func check_user(uri string) (UserJson, error) {
 		//log.Fatal("INSERT accounts ", err)
 		return userjson, err
 	}
-
-	fmt.Println("Second return")
 
 	return userjson, nil
 }

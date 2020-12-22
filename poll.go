@@ -3,7 +3,6 @@ package main
 import (
 	//"crypto/sha1"
 	"encoding/json"
-	"fmt"
 	//"html"
 	"io/ioutil"
 	"log"
@@ -244,10 +243,9 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 		ri_mutex.Unlock()
 
 		for _, newpost := range newposts {
-			fmt.Println("---------------> ", newpost.Uri)
+			go check_post(newpost.Uri)
 			at_sign := strings.Index(newpost.Account.Acct, "@")
 			newinstance := newpost.Account.Acct[at_sign+1:]
-
 
 			// Check min_id
 			if newpost.Id > min_id {

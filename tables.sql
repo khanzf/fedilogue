@@ -1,34 +1,47 @@
+DROP TABLE instances;
+DROP TABLE accounts;
+DROP TABLE posts;
+
 CREATE TABLE accounts (
-	id 		serial NOT NULL PRIMARY KEY,
-
-	acct		VARCHAR(1000) NOT NULL UNIQUE,
-	avatar		VARCHAR(2083) NOT NULL,
-	bot		boolean,
-	created_at	timestamptz DEFAULT NOW(),
-	display_name	VARCHAR(2000) NOT NULL,
-	uri		VARCHAR(2083) NOT NULL
-);
-
-CREATE TABLE posts (
-	id		serial NOT NULL PRIMARY KEY,
-
-	uri		VARCHAR(2083) NOT NULL,
-	content		text,
-	created_at	timestamptz DEFAULT NOW(),
-
-	normalized	text,
-	account_id	int NOT NULL REFERENCES accounts (id),
-	posthash	bytea UNIQUE,
-	received_at	timestamptz DEFAULT NOW()
+    key serial NOT NULL,
+    actor_type character varying(1000) NOT NULL,
+    id character varying(2083) NOT NULL PRIMARY KEY,
+    inbox character varying(2083) NOT NULL,
+    outbox character varying(2083) NOT NULL,
+    followers character varying(2083) NOT NULL,
+    following character varying(2083) NOT NULL,
+    url character varying(2083) NOT NULL,
+    preferredusername character varying(1000) NOT NULL,
+    name character varying(1000) NOT NULL,
+    summary text,
+    icon character varying(2083),
+    image character varying(2083),
+    publickey text,
+    identifiedat timestamp with time zone DEFAULT now(),
+    instance character varying(1000) NOT NULL
 );
 
 CREATE TABLE instances (
-	id		serial NOT NULL PRIMARY KEY,
-	endpoint	VARCHAR(2083) NOT NULL,
-	autostart	boolean,
-	state		varchar(16),
-	username	varchar(32),
-	password	varchar(32),
+    id integer NOT NULL,
+    endpoint character varying(2083) NOT NULL,
+    autostart boolean,
+    state character varying(16),
+    username character varying(32),
+    password character varying(32),
+    software character varying(50)
+);
 
-	software	varchar(50)
+
+CREATE TABLE posts (
+    key serial NOT NULL,
+    id character varying(2083) NOT NULL PRIMARY KEY,
+    inreplyto character varying(2083),
+    published timestamp with time zone NOT NULL,
+    summary text,
+    content text,
+    normalized text,
+    attributedto character varying(1000) NOT NULL,
+    posthash bytea,
+    received_at timestamp with time zone DEFAULT now(),
+    instance character varying(1000) NOT NULL
 );

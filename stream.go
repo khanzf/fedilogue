@@ -92,7 +92,6 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 			continue
 		}
 
-		log.Print("----------> " + newpost.Uri)
 		go check_post(newpost.Uri)
 
 		at_sign := strings.Index(newpost.Account.Acct, "@")
