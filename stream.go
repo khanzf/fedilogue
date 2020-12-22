@@ -2,10 +2,7 @@ package main
 
 import (
 	"bufio"
-//	"crypto/sha1"
 	"encoding/json"
-//	"fmt"
-//	"html"
 	"log"
 	"net/http"
 	"strings"
@@ -29,7 +26,6 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 
 	for _, extaccount := range settings.Externalaccounts {
 		if extaccount.Endpoint == endpoint {
-			//			use_auth = true
 			get_client(endpoint, &http_client)
 
 			client_id, client_secret, err = get_client(endpoint, &http_client)
@@ -42,9 +38,6 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 				log.Print("Unable to login: ", err)
 				return
 			}
-			// This needs to updated with the time
-			//			last_refresh := time.Now().Unix()
-			_ = time.Now().Unix()
 
 			req.Header.Add("Authorization", oauthData.Access_token)
 

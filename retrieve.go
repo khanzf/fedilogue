@@ -8,8 +8,6 @@ import (
 	"github.com/jackc/pgx/pgxpool"
 	"time"
 	"net/http"
-//	"io/ioutil"
-//	"github.com/davecgh/go-spew/spew"
 )
 
 type ImageType struct {
@@ -95,8 +93,6 @@ func GetHTTPSession(endpoint string) (RunningInstance) {
 }
 
 func check_post(uri string) (PostJson, error) {
-//	conn, _:= pool.Acquire(context.Background())
-//	defer conn.Release()
 	connrequest := ConnRequest{}
 	connrequest.conn = make(chan *pgxpool.Conn)
 	connrequest.b = make(chan bool)
@@ -145,7 +141,7 @@ func check_post(uri string) (PostJson, error) {
 	_, err = myconn.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
 	close(connrequest.b)
 	if err != nil {
-		log.Print("INSERT posts ", err)
+		log.Print("INSERT posts error: ", err)
 		return postjson, err
 	}
 
@@ -159,8 +155,6 @@ func check_post(uri string) (PostJson, error) {
 }
 
 func check_user(uri string) (UserJson, error) {
-//	conn, _:= pool.Acquire(context.Background())
-//	defer conn.Release()
 	connrequest := ConnRequest{}
 	connrequest.conn = make(chan *pgxpool.Conn)
 	connrequest.b = make(chan bool)
@@ -181,19 +175,18 @@ func check_user(uri string) (UserJson, error) {
 	userjson.instance = uri[8:endslash+8]
 
 	o := GetHTTPSession(userjson.instance)
-	//client := http.Client{}
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Add("Accept", "application/ld+json")
 
 	resp, err := o.client.Do(req)
 	if err != nil {
-		//log.Fatal(err)
+		log.Print("Retrieval error: ", err)
 		return userjson, err
 	}
 
 	err = json.NewDecoder(resp.Body).Decode(&userjson)
 	if err != nil {
-		//log.Fatal(err)
+		log.Print("Retrieval error: ", err)
 		return userjson, err
 	}
 
@@ -206,31 +199,9 @@ func check_user(uri string) (UserJson, error) {
 	_, err = myconn.Exec(context.Background(), "INSERT INTO accounts (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", userjson.ID, userjson.Type, userjson.Inbox, userjson.Outbox, userjson.Followers, userjson.Following, userjson.Url, userjson.PreferredUsername, userjson.Name, userjson.Summary, userjson.Icon.Url, userjson.Image.Url, userjson.PublicKey.PublicKeyPem, userjson.instance)
 	close(connrequest.b)
 	if err != nil {
-		//log.Fatal("INSERT accounts ", err)
+		log.Print("INSERT accounts error: ", err)
 		return userjson, err
 	}
 
 	return userjson, nil
 }
-
-//var pool *pgxpool.Pool
-
-/*
-func main() {
-	getDbPool()
-
-//	userjson := check_user("https://islamicate.space/users/fikran")
-//	_ = check_user("https://social.farhan.codes/users/testacct555")
-//	postjson := spew.Dump(userjson)
-
-	postjson, err := check_post("https://social.farhan.codes/objects/39cb2c26-153e-4e2e-bb3e-4d6971c04df1")
-
-	if err != nil {
-		log.Fatal("The error is: ", err)
-	}
-
-	fmt.Println(postjson)
-
-//	check_post("https://honk.tedunangst.com/u/tedu/h/v1Mz2rgpw1b45g99vS")
-}
-*/
