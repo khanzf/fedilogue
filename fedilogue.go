@@ -24,7 +24,6 @@ func startpprof() {
 
 func main() {
 	// Initial Setup
-	reportPostChan := make(chan ReportPost)
 	runninginstances = make(map[string]RunningInstance)
 	requestconnchan = make(chan ConnRequest)
 
@@ -46,13 +45,13 @@ func main() {
 		_, exists := runninginstances[endpoint]
 		if exists == false {
 			runninginstances[endpoint] = RunningInstance{}
-			go StartInstance(endpoint, reportPostChan)
+			go StartInstance(endpoint)
 		}
 		ri_mutex.Unlock()
 	}
 
-	go startctl(reportPostChan)
-	go webmain(reportPostChan)
+	go startctl()
+	go webmain()
 
 	runtime.Goexit()
 }

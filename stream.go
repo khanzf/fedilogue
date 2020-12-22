@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
+func StreamMastodon(endpoint string) {
 	http_client := http.Client{}
 
 	var client_id string
@@ -96,7 +96,7 @@ func StreamMastodon(endpoint string, reportPostChan chan ReportPost) {
 			if exists == false || o.Status == KEEPALIVE {
 				m := RunningInstance{}
 				runninginstances[newinstance] = m
-				go StartInstance(newinstance, reportPostChan)
+				go StartInstance(newinstance)
 			}
 
 			ri_mutex.Unlock()

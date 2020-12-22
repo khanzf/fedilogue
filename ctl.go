@@ -10,7 +10,7 @@ import (
 	"os"
 )
 
-func startctl(reportPostChan chan ReportPost) {
+func startctl() {
 	log.Print("Starting ctl listener on 127.0.0.1:5555")
 	l, err := net.Listen("tcp", "127.0.0.1:5555")
 	if err != nil {
@@ -32,12 +32,12 @@ func startctl(reportPostChan chan ReportPost) {
 
 	for {
 		c := <-commandClient // New client connection
-		go handleClient(c, reportPostChan)
+		go handleClient(c)
 	}
 
 }
 
-func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
+func handleClient(commandClient net.Conn) {
 
 	sizebyte := make([]byte, 4)
 	var commandmap CommandMap
@@ -79,7 +79,7 @@ func handleClient(commandClient net.Conn, reportPostChan chan ReportPost) {
 		} else {
 			responseback.Message = "Added: " + commandmap.Endpoint
 			runninginstances[commandmap.Endpoint] = RunningInstance{}
-			go StartInstance(commandmap.Endpoint, reportPostChan)
+			go StartInstance(commandmap.Endpoint)
 		}
 		ri_mutex.Unlock()
 	case "suspend":

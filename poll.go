@@ -50,7 +50,7 @@ type PostInfo struct {
 	Content   string `"json:content"`
 }
 
-func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_client http.Client) {
+func PollMastodonPleroma(endpoint string, http_client http.Client) {
 	newposts := make([]ReportPost, 0)
 
 	min_id := ""
@@ -194,7 +194,7 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 				if exists == false || o.Status == KEEPALIVE {
 					m := RunningInstance{}
 					runninginstances[newinstance] = m
-					go StartInstance(newinstance, reportPostChan)
+					go StartInstance(newinstance)
 				}
 
 				ri_mutex.Unlock()

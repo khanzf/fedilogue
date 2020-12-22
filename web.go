@@ -95,7 +95,7 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
+func inboxHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 
 		fmt.Println("PATH --> ", r.URL.Path)
@@ -216,10 +216,10 @@ func errorHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("404 --> ", r.URL.Path)
 }
 
-func webmain(reportPostChan chan ReportPost) {
+func webmain() {
 	http.HandleFunc("/.well-known/webfinger", webfinger)
 	http.HandleFunc("/.well-known/host-meta", hostmeta)
-	http.HandleFunc("/inbox", inboxHandler(reportPostChan))
+	http.HandleFunc("/inbox", inboxHandler())
 	http.HandleFunc("/users/fedilogue", usersFedilogue)
 	http.HandleFunc("/users/fedilogue/followers", usersFedilogueFollowers)
 	http.HandleFunc("/users/fedilogue/following", usersFedilogueFollowing)
