@@ -1,16 +1,16 @@
 package main
 
 import (
-	"crypto/sha1"
+//	"crypto/sha1"
 	"encoding/json"
 	"fmt"
-	"html"
+//	"html"
 	"io/ioutil"
 	"log"
 	"net/http"
 	"os"
-	"strings"
-	"time"
+//	"strings"
+//	"time"
 )
 
 // CreateObject - Used by post web receiver
@@ -122,50 +122,7 @@ func inboxHandler(reportPostChan chan ReportPost) http.HandlerFunc {
 			}
 
 			newpost.Uri = findtype.ID
-
-			startSlashes := strings.Index(createobject.Actor, "//") + 2
-			endSlashes := strings.Index(createobject.Actor[startSlashes:], "/")
-			newinstance := createobject.Actor[startSlashes : startSlashes+endSlashes]
-
-			// For now we are just verifying the user
-			ri_mutex.Lock()
-			o, exist := runninginstances[newinstance]
-			if exist == false {
-				o := RunningInstance{}
-				newClient := http.Client{}
-				o.client = newClient
-				o.Status = KEEPALIVE
-				runninginstances[newinstance] = o
-			}
-			ri_mutex.Unlock()
-
-			// This only needs to be done if the user does not exist in the database
-			log.Print("Actor object: ", createobject.Actor)
-			realuser, err := fetch_user_info(o.client, createobject.Actor)
-			_, _ = check_user(createobject.Actor)
-			if err != nil {
-				return
-			}
-
-			posthash := sha1.New()
-			fmt.Fprint(posthash, newpost.Uri)
-			fmt.Fprint(posthash, newpost.normalized)
-			fmt.Fprint(posthash, newpost.Account.Acct)
-			fmt.Fprint(posthash, newpost.Account.Display_name)
-			newpost.posthash = posthash.Sum(nil)
-
-			newpost.Content = createobject.Content
-			newpost.Created_at = findtype.Published
-			newpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(newpost.Content)))
-			newpost.normalized = strings.ReplaceAll(newpost.normalized, "\t", " ")
-			newpost.normalized = spaceReg.ReplaceAllString(newpost.normalized, " ")
-			newpost.Account.Acct = realuser.PreferredUsername + "@" + newinstance
-			newpost.Account.Avatar = realuser.Icon.Url
-			newpost.Account.Bot = false
-			newpost.Account.Created_at = time.Now().Format(time.RFC3339)
-			newpost.Account.Display_name = realuser.Name
-			newpost.Account.Url = createobject.Actor
-			reportPostChan <- newpost
+			log.Print(newpost.Uri)
 
 		case "Like":
 		case "Announcement":

@@ -1,10 +1,10 @@
 package main
 
 import (
-	"crypto/sha1"
+	//"crypto/sha1"
 	"encoding/json"
 	"fmt"
-	"html"
+	//"html"
 	"io/ioutil"
 	"log"
 	"net/http"
@@ -51,6 +51,7 @@ type PostInfo struct {
 	Content   string `"json:content"`
 }
 
+/*
 func fetch_user_info(http_client http.Client, uri string) (UserInfo, error) {
 	var userinfo UserInfo
 	accounttype, err := check_user(uri)
@@ -91,7 +92,9 @@ func fetch_user_info(http_client http.Client, uri string) (UserInfo, error) {
 
 	return userinfo, nil
 }
+*/
 
+/*
 func fetch_post(http_client http.Client, uri string) (PostInfo, error) {
 	var postinfo PostInfo
 
@@ -115,6 +118,7 @@ func fetch_post(http_client http.Client, uri string) (PostInfo, error) {
 
 	return postinfo, nil
 }
+*/
 
 func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_client http.Client) {
 	newposts := make([]ReportPost, 0)
@@ -240,78 +244,10 @@ func PollMastodonPleroma(endpoint string, reportPostChan chan ReportPost, http_c
 		ri_mutex.Unlock()
 
 		for _, newpost := range newposts {
-			if newpost.Account.Acct == "" {
-				continue
-			}
+			fmt.Println("---------------> ", newpost.Uri)
 			at_sign := strings.Index(newpost.Account.Acct, "@")
 			newinstance := newpost.Account.Acct[at_sign+1:]
 
-			// Trust the post if it comes from the same source
-			if newinstance != endpoint {
-				ri_mutex.Lock()
-				o, exist := runninginstances[newinstance]
-				ri_mutex.Unlock()
-				if exist == false {
-					o := RunningInstance{}
-					new_client := http.Client{}
-					o.client = new_client
-					o.Status = KEEPALIVE
-					ri_mutex.Lock()
-					runninginstances[newinstance] = o
-					ri_mutex.Unlock()
-				}
-
-				realuser, err := fetch_user_info(o.client, newpost.Account.Url)
-				if err != nil {
-					continue
-				}
-				realpost, err := fetch_post(o.client, newpost.Uri)
-				if err != nil {
-					continue
-				}
-
-				// Minor verification for now...
-				newpost.Account.Display_name = realuser.Name
-				newpost.Content = realpost.Content
-				newpost.Created_at = realpost.Published
-			}
-
-			posthash := sha1.New()
-
-			if at_sign == -1 {
-				at_sign = len(newpost.Account.Acct)
-				newpost.Account.Acct += "@" + endpoint
-			}
-
-			// Calculate the post hash
-			fmt.Fprint(posthash, newpost.Uri)
-			fmt.Fprint(posthash, newpost.normalized)
-			fmt.Fprint(posthash, newpost.Account.Acct)
-			fmt.Fprint(posthash, newpost.Account.Display_name)
-			newpost.posthash = posthash.Sum(nil)
-
-			newpost.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(newpost.Content)))
-			newpost.normalized = strings.ReplaceAll(newpost.normalized, "\t", " ")
-			newpost.normalized = spaceReg.ReplaceAllString(newpost.normalized, " ")
-
-			// Validate time
-			t, err := time.Parse(time.RFC3339, newpost.Created_at)
-			if err != nil {
-				newpost.Created_at = time.Now().Format(time.RFC3339)
-			}
-			if t.Unix() < 0 {
-				newpost.Created_at = time.Now().Format(time.RFC3339)
-			}
-
-			t, err = time.Parse(time.RFC3339, newpost.Account.Created_at)
-			if err != nil {
-				newpost.Account.Created_at = time.Now().Format(time.RFC3339)
-			}
-			if t.Unix() < 0 {
-				newpost.Account.Created_at = time.Now().Format(time.RFC3339)
-			}
-
-			reportPostChan <- newpost
 
 			// Check min_id
 			if newpost.Id > min_id {

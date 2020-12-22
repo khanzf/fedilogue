@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 	"github.com/jackc/pgx/pgxpool"
-	"github.com/davecgh/go-spew/spew"
-	"time"
+//	"github.com/davecgh/go-spew/spew"
+//	"time"
 )
 
 func postHandler(reportPostChan chan ReportPost) {
@@ -16,6 +16,7 @@ func postHandler(reportPostChan chan ReportPost) {
 	}
 }
 
+/*
 func check_user(uri string) (AccountType, error) {
 	conn, _:= pool.Acquire(context.Background())
 	defer conn.Release()
@@ -36,6 +37,7 @@ func check_user(uri string) (AccountType, error) {
 	spew.Dump(accountData)
 	return accountData, err
 }
+*/
 
 func writePost(reportpost ReportPost) {
 	conn, err := pool.Acquire(context.Background())
