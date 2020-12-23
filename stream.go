@@ -46,7 +46,8 @@ func StreamMastodon(endpoint string) {
 
 	resp, err := http_client.Do(req)
 	if err != nil {
-		log.Fatal("Error occured for " + api_timeline)
+		log.Print("Unable to stream " + api_timeline + ": ", err)
+		return
 	}
 	defer resp.Body.Close()
 

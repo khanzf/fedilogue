@@ -70,7 +70,8 @@ func PollMastodonPleroma(endpoint string, http_client http.Client) {
 			use_auth = true
 			client_id, client_secret, err = get_client(endpoint, &http_client)
 			if err != nil {
-				log.Fatal("Unable to register client: ", err)
+				log.Print("Unable to register client: ", err)
+				return
 			}
 
 			oauthData, err = oauth_login(endpoint, extaccount.Username, extaccount.Password, client_id, client_secret)
@@ -114,7 +115,7 @@ func PollMastodonPleroma(endpoint string, http_client http.Client) {
 			ri_mutex.Lock()
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
-			log.Fatal("Failure here", err.Error())
+			log.Print("Failure here", err.Error())
 			return
 		}
 

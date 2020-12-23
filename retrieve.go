@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"github.com/jackc/pgx/pgxpool"
 	"time"
+	"io/ioutil"
 	"net/http"
 )
 
@@ -110,6 +111,10 @@ func check_post(uri string) (PostJson, error) {
 		return postjson, nil
 	}
 	endslash := strings.Index(uri[8:], "/")
+	if endslash == -1 {
+		return postjson, nil
+	}
+	log.Print("Was: " + uri, " ", endslash)
 	postjson.instance = uri[8:endslash+8]
 
 
@@ -118,10 +123,24 @@ func check_post(uri string) (PostJson, error) {
 	req.Header.Add("Accept", "application/ld+json")
 
 	resp, err := o.client.Do(req)
+	if err != nil {
+		return postjson, nil
+	}
 
+/*
 	err = json.NewDecoder(resp.Body).Decode(&postjson)
 	if err != nil {
 		return postjson, err
+	}
+*/
+
+	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		return postjson, nil
+	}
+	err = json.Unmarshal(body, &postjson)
+	if err != nil {
+		return postjson, nil
 	}
 
 	if postjson.InReplyTo != "" && postjson.InReplyTo != uri {
@@ -129,6 +148,12 @@ func check_post(uri string) (PostJson, error) {
 		go check_post(postjson.InReplyTo)
 	}
 
+	// If AttributedTo is blank, this is likely an authentication failure
+	// For now, skip it...
+
+	if postjson.AttributedTo == "" {
+		return postjson, nil
+	}
 	check_user(postjson.AttributedTo) // This must be done BEFORE the `INSERT INTO posts` below
 
 	connrequest = ConnRequest{}
@@ -141,12 +166,12 @@ func check_post(uri string) (PostJson, error) {
 	_, err = myconn.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
 	close(connrequest.b)
 	if err != nil {
-		log.Print("INSERT posts error: ", err)
+		log.Print("INSERT posts error of " + uri + ": ", err)
 		return postjson, err
 	}
 
-	for _, to := range postjson.To {
-		if to != "https://www.w3.org/ns/activitystreams#Public" {
+	for _, to := range postjson.To{
+		if to != "https://www.w3.org/ns/activitystreams#Public" && to != "" {
 			go check_user(to)
 		}
 	}
@@ -171,7 +196,9 @@ func check_user(uri string) (UserJson, error) {
 	if err == nil {
 		return userjson, nil
 	}
+	log.Print("The URI: " + uri)
 	endslash := strings.Index(uri[8:], "/")
+	log.Print("on " + uri + " ", endslash)
 	userjson.instance = uri[8:endslash+8]
 
 	o := GetHTTPSession(userjson.instance)
