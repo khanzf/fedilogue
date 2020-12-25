@@ -9,6 +9,7 @@ import (
 	"time"
 	"io/ioutil"
 	"net/http"
+	"html"
 )
 
 type ImageType struct {
@@ -127,13 +128,6 @@ func check_post(uri string) (PostJson, error) {
 		return postjson, nil
 	}
 
-/*
-	err = json.NewDecoder(resp.Body).Decode(&postjson)
-	if err != nil {
-		return postjson, err
-	}
-*/
-
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		return postjson, nil
@@ -155,6 +149,9 @@ func check_post(uri string) (PostJson, error) {
 		return postjson, nil
 	}
 	check_user(postjson.AttributedTo) // This must be done BEFORE the `INSERT INTO posts` below
+
+	postjson.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(postjson.Content)))
+	spaceReg.ReplaceAllString(postjson.normalized, " ")
 
 	connrequest = ConnRequest{}
 	connrequest.conn = make(chan *pgxpool.Conn)
