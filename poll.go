@@ -50,7 +50,7 @@ type PostInfo struct {
 	Content   string `"json:content"`
 }
 
-func PollMastodonPleroma(endpoint string, http_client http.Client) {
+func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 	newposts := make([]ReportPost, 0)
 
 	min_id := ""
@@ -68,13 +68,14 @@ func PollMastodonPleroma(endpoint string, http_client http.Client) {
 	for _, extaccount := range settings.Externalaccounts {
 		if extaccount.Endpoint == endpoint {
 			use_auth = true
-			client_id, client_secret, err = get_client(endpoint, &http_client)
+			o := GetRunner(endpoint)
+			err = get_client(endpoint, &o)
 			if err != nil {
 				log.Print("Unable to register client: ", err)
 				return
 			}
 
-			oauthData, err = oauth_login(endpoint, extaccount.Username, extaccount.Password, client_id, client_secret)
+			oauthData, err = oauth_login(endpoint, &o, extaccount.Username, extaccount.Password)
 			if err != nil {
 				log.Print("Unable to login: ", err)
 				return
@@ -109,7 +110,7 @@ func PollMastodonPleroma(endpoint string, http_client http.Client) {
 		}
 
 		m.LastRun = time.Now().Format(time.RFC3339)
-		resp, err := http_client.Do(req)
+		resp, err := o.client.Do(req)
 		if err != nil {
 			m.Status = CLIENT_ISSUE
 			ri_mutex.Lock()

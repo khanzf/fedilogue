@@ -49,10 +49,13 @@ type AccountType struct {
 // Instance's new min_id value
 type RunningInstance struct {
 	Software    string `json:"software"`
+	Version     string `json:"version"`
 	Status      int    `json:"status"`
 	LastRun     string `json:"lastrun"`
 	CaptureType string `json:"capturetype"`
 	client      http.Client
+	client_id	string
+	client_secret	string
 }
 
 type NodeInfoSoftware struct {

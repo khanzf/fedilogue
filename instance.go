@@ -14,92 +14,115 @@ import (
 var p *bluemonday.Policy
 var spaceReg *regexp.Regexp
 
-// Change this to return a proper "err"
-func GetNodeInfo(endpoint string) (http.Client, NodeInfo) {
+func GetRunner(endpoint string) (RunningInstance) {
+	ri_mutex.Lock()
+	o, exists := runninginstances[endpoint]
+	if exists == false {
+		o := RunningInstance{}
+
+		tr := &http.Transport {MaxIdleConns: 10, IdleConnTimeout: 7200 * time.Second}
+
+		o.client = http.Client{Transport: tr}
+		o.Status = KEEPALIVE
+		runninginstances[endpoint] = o
+	}
+	ri_mutex.Unlock()
+
+	return o
+}
+
+
+func UpdateRunner(endpoint string, o RunningInstance) {
+	ri_mutex.Lock()
+	runninginstances[endpoint] = o
+	ri_mutex.Unlock()
+}
+
+
+func GetNodeInfo(endpoint string, o RunningInstance) (RunningInstance) {
 	/* Checking order
 	 * Mastodon/Pleroma
 	 * Um..nothing else yet
 	 */
+	var nodeinfo NodeInfo
 	pleromastodon_nodeinfo_uri := "https://" + endpoint + "/nodeinfo/2.0.json"
-	http_client := http.Client{}
-	pleromastodon_api_resp, err := http_client.Get(pleromastodon_nodeinfo_uri)
+
+	req, _ := http.NewRequest("GET", pleromastodon_nodeinfo_uri, nil)
+
+	pleromastodon_api_resp, err := o.client.Do(req)
 	if err != nil {
-		return http_client, NodeInfo{}
+		return o
 	} else {
 		defer pleromastodon_api_resp.Body.Close()
 	}
 
 	if pleromastodon_api_resp.StatusCode == 200 {
-		var nodeinfo NodeInfo
 		err = json.NewDecoder(pleromastodon_api_resp.Body).Decode(&nodeinfo)
 		if err == nil {
+			o.Software = nodeinfo.Software.Name
+			o.LastRun = time.Now().Format(time.RFC3339)
 			defer pleromastodon_api_resp.Body.Close()
-			return http_client, nodeinfo
+			return o
 		}
 	}
 
 	// Check the front page
 	index_uri := "https://" + endpoint + "/"
-	resp_index, err := http_client.Get(index_uri)
+	req, _ = http.NewRequest("GET", index_uri, nil)
+	resp_index, err := o.client.Do(req)
+	o.LastRun = time.Now().Format(time.RFC3339)
 	if err != nil {
+		o.Status = UNSUPPORTED_INSTANCE
 		log.Print("Unable to connect to " + endpoint + ", giving up")
-		return http_client, NodeInfo{}
+		return o
 	}
 	defer resp_index.Body.Close()
+
 	indexbin, err := ioutil.ReadAll(resp_index.Body)
 	if err != nil {
+		o.Status = UNSUPPORTED_INSTANCE
 		log.Print("Unable to read index of " + endpoint + ", giving up")
-		return http_client, NodeInfo{}
+		return o
 	}
 	indexstr := string(indexbin)
-	nodeinfo := NodeInfo{}
+
 	if strings.Contains(indexstr, "Pleroma") || strings.Contains(indexstr, "Soapbox") {
 		log.Print("Manual view: Pleroma" + endpoint)
-		nodeinfo.Software.Name = "pleroma"
-		nodeinfo.Software.Version = "guess"
+		o.Software = "pleroma"
+		o.Version = "guess"
 	} else if strings.Contains(indexstr, "Mastodon") {
 		log.Print("Manual view: Mastodon" + endpoint)
-		nodeinfo.Software.Name = "mastodon"
-		nodeinfo.Software.Version = "guess"
+		o.Software = "mastodon"
+		o.Version = "guess"
 	} else if strings.Contains(indexstr, "Gab") {
 		log.Print("Manual view: Gab" + endpoint)
-		nodeinfo.Software.Name = "gab"
-		nodeinfo.Software.Version = "guess"
+		o.Software = "gab"
+		o.Version = "guess"
 	}
 
-	return http_client, nodeinfo
+	return o
 }
 
 func StartInstance(endpoint string) {
-	http_client, nodeinfo := GetNodeInfo(endpoint)
-	ri_mutex.Lock()
-	m := runninginstances[endpoint]
-	ri_mutex.Unlock()
-	if nodeinfo.Software.Name == "" {
-		m.Software = ""
-		m.LastRun = time.Now().Format(time.RFC3339)
-		m.Status = UNSUPPORTED_INSTANCE
-		ri_mutex.Lock()
-		runninginstances[endpoint] = m
-		ri_mutex.Unlock()
+	// Check if exists. If so, get the object. If not, create it
+	o := GetRunner(endpoint)
+
+	o = GetNodeInfo(endpoint, o)
+	UpdateRunner(endpoint, o)
+
+	if o.Software == "" {
 		return
 	}
 
-	m.client = http_client
-	if nodeinfo.Software.Name == "pleroma" {
-		log.Print("Starting " + endpoint + " as " + nodeinfo.Software.Name)
-		m.CaptureType = "Poll"
-		ri_mutex.Lock()
-		runninginstances[endpoint] = m
-		ri_mutex.Unlock()
-		PollMastodonPleroma(endpoint, http_client)
-	} else if nodeinfo.Software.Name == "mastodon" {
-		log.Print("Starting " + endpoint + " as " + nodeinfo.Software.Name)
-		m.CaptureType = "Stream"
-		ri_mutex.Lock()
-		runninginstances[endpoint] = m
-		ri_mutex.Unlock()
-		StreamMastodon(endpoint)
+	if o.Software == "pleroma" {
+		log.Print("Starting " + endpoint + " as " + o.Software)
+		o.CaptureType = "Poll"
+		UpdateRunner(endpoint, o)
+		PollMastodonPleroma(endpoint, &o)
+	} else if o.Software == "mastodon" {
+		log.Print("Starting " + endpoint + " as " + o.Software)
+		o.CaptureType = "Stream"
+		UpdateRunner(endpoint, o)
+		StreamMastodon(endpoint, &o)
 	}
-
 }

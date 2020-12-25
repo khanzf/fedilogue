@@ -9,11 +9,11 @@ import (
 	"time"
 )
 
-func StreamMastodon(endpoint string) {
+func StreamMastodon(endpoint string, o *RunningInstance) {
 	http_client := http.Client{}
 
-	var client_id string
-	var client_secret string
+	//var client_id string
+	//var client_secret string
 	var oauthData OAuth
 	var err error
 
@@ -26,14 +26,14 @@ func StreamMastodon(endpoint string) {
 
 	for _, extaccount := range settings.Externalaccounts {
 		if extaccount.Endpoint == endpoint {
-			get_client(endpoint, &http_client)
+			get_client(endpoint, o)
 
-			client_id, client_secret, err = get_client(endpoint, &http_client)
+			err = get_client(endpoint, o)
 			if err != nil {
 				log.Fatal("Unable to register client: ", err)
 			}
 
-			oauthData, err = oauth_login(endpoint, extaccount.Username, extaccount.Password, client_id, client_secret)
+			oauthData, err = oauth_login(endpoint, o, extaccount.Username, extaccount.Password)
 			if err != nil {
 				log.Print("Unable to login: ", err)
 				return
