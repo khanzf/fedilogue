@@ -22,6 +22,10 @@ const (
 	KEEPALIVE            = 607
 )
 
+type ObjectType struct {
+	Id         string `json:"id"`
+}
+
 // Parsing Unmarshal JSON type
 type ReportPost struct {
 

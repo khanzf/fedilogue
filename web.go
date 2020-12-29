@@ -15,6 +15,7 @@ import (
 
 // CreateObject - Used by post web receiver
 type CreateObject struct {
+	ID        string          `json:"id"`
 	Actor   string   `json:"actor"`
 	Cc      []string `json:"cc"`
 	Content string   `json:"content"`
@@ -98,8 +99,6 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 func inboxHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 
-		fmt.Println("PATH --> ", r.URL.Path)
-
 		body, err := ioutil.ReadAll(r.Body)
 		if err != nil {
 			fmt.Println(err)
@@ -109,21 +108,16 @@ func inboxHandler() http.HandlerFunc {
 		var findtype RelayBase
 		err = json.Unmarshal(body, &findtype)
 
-		fmt.Println(string(body))
-
 		switch findtype.Type {
 		case "Create":
 			var createobject CreateObject
-			var newpost ReportPost
 
 			err = json.Unmarshal(findtype.Object, &createobject)
 			if err != nil {
 				return
 			}
 
-			newpost.Uri = findtype.ID
-			log.Print(newpost.Uri)
-
+			go check_post(createobject.ID)
 		case "Like":
 		case "Announcement":
 		case "Delete":

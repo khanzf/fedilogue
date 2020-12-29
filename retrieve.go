@@ -90,7 +90,6 @@ func check_post(uri string) (PostJson, error) {
 
 	selectRet := pool.QueryRow(context.Background(), "SELECT id, inReplyTo, published, summary, content, normalized, attributedto, posthash, received_at FROM posts WHERE id = $1", uri)
 	err := selectRet.Scan(&postjson.ID, &postjson.InReplyTo, &postjson.Published, &postjson.Summary, &postjson.Content, &postjson.normalized, &postjson.AttributedTo, &postjson.posthash, &postjson.receivedAt)
-
 	if err == nil {
 		return postjson, nil
 	}
@@ -100,7 +99,6 @@ func check_post(uri string) (PostJson, error) {
 		return postjson, errors.New("Invalid URI " + uri)
 	}
 	postjson.instance = uri[8:endslash+8]
-
 
 	o := GetHTTPSession(postjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
@@ -167,7 +165,7 @@ func check_user(uri string) (UserJson, error) {
 	selectRet := pool.QueryRow(context.Background(), "SELECT id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance FROM accounts WHERE id = $1", uri)
 	err := selectRet.Scan(&userjson.ID, &userjson.Type, &userjson.Inbox, &userjson.Outbox, &userjson.Followers, &userjson.Following, &userjson.Url, &userjson.PreferredUsername, &userjson.Name, &userjson.Summary, &userjson.Icon.Url, &userjson.Image.Url, &userjson.PublicKey.PublicKeyPem, &userjson.instance)
 	if err == nil {
-		return userjson, errors.New("Unable to perform select on " + uri)
+		return userjson, nil
 	}
 	endslash := strings.Index(uri[8:], "/")
 	if endslash == -1 {
