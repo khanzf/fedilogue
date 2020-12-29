@@ -98,7 +98,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			at_sign := strings.Index(newpost.Account.Acct, "@")
 			newinstance := newpost.Account.Acct[at_sign+1:]
 
-			if settings.Crawl == true && stringexists(endpoint, settings.Banned) == false {
+			if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
 				ri_mutex.Lock()
 				o, exists := runninginstances[newinstance]
 				if exists == false || o.Status == KEEPALIVE {

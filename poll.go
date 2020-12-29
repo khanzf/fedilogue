@@ -186,7 +186,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			}
 
 			// Only done if we are crawling
-			if settings.Crawl == true && stringexists(endpoint, settings.Banned) == false {
+			if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
 				// Skip over this if its the same as the endpoint
 				if newinstance == endpoint {
 					continue
