@@ -15,7 +15,6 @@ import (
 var runninginstances map[string]RunningInstance
 var ri_mutex = &sync.Mutex{}
 var pool *pgxpool.Pool
-var requestconnchan chan ConnRequest
 
 func startpprof() {
 	log.Print("Starting http/pprof on :7777")
@@ -25,16 +24,11 @@ func startpprof() {
 func main() {
 	// Initial Setup
 	runninginstances = make(map[string]RunningInstance)
-	requestconnchan = make(chan ConnRequest)
 
 	getSettings()
 	go startpprof()
 
 	pool = getDbPool()
-
-	for i := 0; i < settings.Database.Workers; i++ {
-		go requestConn()
-	}
 
 	p = bluemonday.NewPolicy()
 	spaceReg = regexp.MustCompile(`\s+`)
