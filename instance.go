@@ -14,13 +14,13 @@ import (
 var p *bluemonday.Policy
 var spaceReg *regexp.Regexp
 
-func GetRunner(endpoint string) (RunningInstance) {
+func GetRunner(endpoint string) RunningInstance {
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
 	if exists == false {
 		o := RunningInstance{}
 
-		tr := &http.Transport {MaxIdleConns: 10, IdleConnTimeout: 7200 * time.Second}
+		tr := &http.Transport{MaxIdleConns: 10, IdleConnTimeout: 7200 * time.Second}
 
 		o.client = http.Client{Transport: tr}
 		o.Status = KEEPALIVE
@@ -31,15 +31,13 @@ func GetRunner(endpoint string) (RunningInstance) {
 	return o
 }
 
-
 func UpdateRunner(endpoint string, o RunningInstance) {
 	ri_mutex.Lock()
 	runninginstances[endpoint] = o
 	ri_mutex.Unlock()
 }
 
-
-func GetNodeInfo(endpoint string, o RunningInstance) (RunningInstance) {
+func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 	/* Checking order
 	 * Mastodon/Pleroma
 	 * Um..nothing else yet

@@ -1,21 +1,21 @@
 package main
 
 import (
-//	"crypto/sha1"
+	//	"crypto/sha1"
 	"encoding/json"
 	"fmt"
-//	"html"
+	//	"html"
 	"io/ioutil"
 	"log"
 	"net/http"
 	"os"
 	"strings"
-//	"time"
+	//	"time"
 )
 
 // CreateObject - Used by post web receiver
 type CreateObject struct {
-	ID        string          `json:"id"`
+	ID      string   `json:"id"`
 	Actor   string   `json:"actor"`
 	Cc      []string `json:"cc"`
 	Content string   `json:"content"`
@@ -25,8 +25,8 @@ type CreateObject struct {
 
 // RelayBase - The base object used by web receiver
 type RelayBase struct {
-	Actor string   `json:"actor"`
-	Cc    []string `json:"cc"`
+	Actor     string          `json:"actor"`
+	Cc        []string        `json:"cc"`
 	Object    json.RawMessage `json:"Object"`
 	ID        string          `json:"id"`
 	Published string          `json:"published"`
@@ -119,7 +119,7 @@ func inboxHandler() http.HandlerFunc {
 
 			go check_post(createobject.ID)
 			slashend := strings.Index(createobject.ID[8:], "/")
-			newinstance := createobject.ID[8:8+slashend]
+			newinstance := createobject.ID[8 : 8+slashend]
 			log.Print("The at sign is: ", newinstance)
 
 			// Only done if we are crawling

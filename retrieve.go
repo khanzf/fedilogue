@@ -2,68 +2,67 @@ package main
 
 import (
 	"context"
-	"strings"
-	"log"
 	"encoding/json"
-	"time"
-	"io/ioutil"
-	"net/http"
-	"html"
 	"errors"
+	"html"
+	"io/ioutil"
+	"log"
+	"net/http"
+	"strings"
+	"time"
 )
 
 type ImageType struct {
-//	Type	string `json:"type"`
-	Url	string `json:"url"`
+	//	Type	string `json:"type"`
+	Url string `json:"url"`
 }
 
 type PublicKeyType struct {
-	PublicKeyPem	string `json:"publicKeyPem"`
+	PublicKeyPem string `json:"publicKeyPem"`
 }
 
 type UserJson struct {
-	ID	string `json:"id"`
-	Type	string `json:"type"`
-	Inbox	string `json:"inbox"`
-	Outbox	string `json:"outbox"`
-	Followers	string `json:"followers"`
-	Following	string `json:"following"`
-	Url	string `json:"url"`
-	PreferredUsername	string `json:"preferredUsername"`
-	Name	string `json:"name"`
-	Summary	string `json:"summary"`
-	Icon	ImageType `json:"icon"`
-	Image	ImageType `json:"image"`
-	PublicKey	PublicKeyType `json:"publicKey"`
+	ID                string        `json:"id"`
+	Type              string        `json:"type"`
+	Inbox             string        `json:"inbox"`
+	Outbox            string        `json:"outbox"`
+	Followers         string        `json:"followers"`
+	Following         string        `json:"following"`
+	Url               string        `json:"url"`
+	PreferredUsername string        `json:"preferredUsername"`
+	Name              string        `json:"name"`
+	Summary           string        `json:"summary"`
+	Icon              ImageType     `json:"icon"`
+	Image             ImageType     `json:"image"`
+	PublicKey         PublicKeyType `json:"publicKey"`
 
-	instance	string
+	instance string
 }
 
 type PostJson struct {
-	ID	string `json:"id"`
-	InReplyTo	string `json:"inReplyTo"`
+	ID        string `json:"id"`
+	InReplyTo string `json:"inReplyTo"`
 
 	normalized string
 	posthash   []byte
 	receivedAt time.Time `json:"created_at"`
 
+	Content      string    `json:"content"`
+	Conversation string    `json:"conversation"`
+	Published    time.Time `json:"published"`
+	Source       string    `json:"source"`
+	Summary      string    `json:"summary"`
+	//	Ignoring tag for now
+	To   []string `json:"to"`
+	Type string   `json:"type"`
 
-	Content	string `json:"content"`
-	Conversation	string `json:"conversation"`
-	Published	time.Time `json:"published"`
-	Source	string `json:"source"`
-	Summary	string `json:"summary"`
-//	Ignoring tag for now
-	To		[]string `json:"to"`
-	Type	string `json:"type"`
+	Actor        string `json:"actor"`
+	AttributedTo string `json:"attributedTo"`
 
-	Actor	string `json:"actor"`
-	AttributedTo	string `json:"attributedTo"`
-
-	instance	string
+	instance string
 }
 
-func GetHTTPSession(endpoint string) (RunningInstance) {
+func GetHTTPSession(endpoint string) RunningInstance {
 	ri_mutex.Lock()
 	o, exist := runninginstances[endpoint]
 	ri_mutex.Unlock()
@@ -83,7 +82,7 @@ func GetHTTPSession(endpoint string) (RunningInstance) {
 func check_post(uri string) (PostJson, error) {
 	var postjson PostJson
 	for _, banned := range settings.Banned {
-		if strings.Index(uri, "https://" + banned + "/") == 0 {
+		if strings.Index(uri, "https://"+banned+"/") == 0 {
 			return postjson, errors.New("Banned instance")
 		}
 	}
@@ -98,7 +97,7 @@ func check_post(uri string) (PostJson, error) {
 	if endslash == -1 {
 		return postjson, errors.New("Invalid URI " + uri)
 	}
-	postjson.instance = uri[8:endslash+8]
+	postjson.instance = uri[8 : endslash+8]
 
 	o := GetHTTPSession(postjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
@@ -141,11 +140,11 @@ func check_post(uri string) (PostJson, error) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
 	if err != nil {
-//		log.Print("INSERT posts error of " + uri + ": ", err)
+		//		log.Print("INSERT posts error of " + uri + ": ", err)
 		return postjson, err
 	}
 
-	for _, to := range postjson.To{
+	for _, to := range postjson.To {
 		if to != "https://www.w3.org/ns/activitystreams#Public" && to != "" {
 			go check_user(to)
 		}
@@ -157,7 +156,7 @@ func check_post(uri string) (PostJson, error) {
 func check_user(uri string) (UserJson, error) {
 	var userjson UserJson
 	for _, banned := range settings.Banned {
-		if strings.Index(uri, "https://" + banned + "/") == 0 {
+		if strings.Index(uri, "https://"+banned+"/") == 0 {
 			return userjson, errors.New("Banned instance")
 		}
 	}
@@ -171,7 +170,7 @@ func check_user(uri string) (UserJson, error) {
 	if endslash == -1 {
 		return userjson, errors.New("Invalid user: " + uri)
 	}
-	userjson.instance = uri[8:endslash+8]
+	userjson.instance = uri[8 : endslash+8]
 
 	o := GetHTTPSession(userjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
@@ -191,7 +190,7 @@ func check_user(uri string) (UserJson, error) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO accounts (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", userjson.ID, userjson.Type, userjson.Inbox, userjson.Outbox, userjson.Followers, userjson.Following, userjson.Url, userjson.PreferredUsername, userjson.Name, userjson.Summary, userjson.Icon.Url, userjson.Image.Url, userjson.PublicKey.PublicKeyPem, userjson.instance)
 	if err != nil {
-//		log.Print("INSERT accounts error: ", err)
+		//		log.Print("INSERT accounts error: ", err)
 		return userjson, err
 	}
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/jackc/pgx/pgxpool"
 	"github.com/microcosm-cc/bluemonday"
 	"log"
 	"net/http"
@@ -8,7 +9,6 @@ import (
 	"regexp"
 	"runtime"
 	"sync"
-	"github.com/jackc/pgx/pgxpool"
 )
 
 // Current instances

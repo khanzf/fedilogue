@@ -26,7 +26,7 @@ func (e *authError) Error() string {
 	return e.msg
 }
 
-func register_client(endpoint string, o *RunningInstance) (error) {
+func register_client(endpoint string, o *RunningInstance) error {
 	requestBodymap, _ := json.Marshal(map[string]string{
 		"client_name":   "Tusky", // Hard-coded in for now...
 		"scopes":        "read write follow push",
@@ -91,7 +91,7 @@ func register_client(endpoint string, o *RunningInstance) (error) {
 	return nil
 }
 
-func get_client(endpoint string, o *RunningInstance) (error) {
+func get_client(endpoint string, o *RunningInstance) error {
 	var err error
 	client_file := "clients/" + endpoint
 	_, err = os.Stat(client_file)
@@ -100,7 +100,7 @@ func get_client(endpoint string, o *RunningInstance) (error) {
 		if err != nil {
 			log.Print("Unable to open " + client_file + ", creating new client")
 			return err
-//			return register_client(endpoint, o)
+			//			return register_client(endpoint, o)
 		}
 		defer f.Close()
 
@@ -111,15 +111,15 @@ func get_client(endpoint string, o *RunningInstance) (error) {
 		if err != nil {
 			log.Print("Unable to read client_id line of " + client_file + ", building new client")
 			return err
-//			return register_client(endpoint, o)
+			//			return register_client(endpoint, o)
 		}
 		client_secret_bin, _, err := rd.ReadLine()
 		o.client_secret = string(client_secret_bin)
 		if err != nil {
 			log.Print("Unable to read client_secret line of " + client_file + ", building new client")
 			return err
-//			return register_client(endpoint, o)
-//			return o
+			//			return register_client(endpoint, o)
+			//			return o
 		}
 
 		return nil

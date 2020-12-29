@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 	"github.com/jackc/pgx/pgxpool"
+	"log"
 )
 
 func getDbPool() *pgxpool.Pool {

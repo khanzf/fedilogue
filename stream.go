@@ -48,7 +48,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 
 		resp, err := http_client.Do(req)
 		if err != nil {
-			log.Print("Unable to stream " + api_timeline + ": ", err)
+			log.Print("Unable to stream "+api_timeline+": ", err)
 			return
 		}
 		defer resp.Body.Close()
@@ -69,8 +69,6 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			if len(token) != 2 {
 				continue
 			}
-
-
 
 			switch strings.TrimSpace(token[0]) {
 			case "event":
@@ -117,10 +115,10 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 		}
 	}
 
-//	ri_mutex.Lock()
-//	m = runninginstances[endpoint]
-//	m.LastRun = time.Now().Format(time.RFC3339)
-//	m.Status = STREAM_ENDED
-//	runninginstances[endpoint] = m
-//	ri_mutex.Unlock()
+	//	ri_mutex.Lock()
+	//	m = runninginstances[endpoint]
+	//	m.LastRun = time.Now().Format(time.RFC3339)
+	//	m.Status = STREAM_ENDED
+	//	runninginstances[endpoint] = m
+	//	ri_mutex.Unlock()
 }
