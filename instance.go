@@ -60,6 +60,7 @@ func GetNodeInfo(endpoint string, o RunningInstance) (RunningInstance) {
 		err = json.NewDecoder(pleromastodon_api_resp.Body).Decode(&nodeinfo)
 		if err == nil {
 			o.Software = nodeinfo.Software.Name
+			o.Version = nodeinfo.Software.Version
 			o.LastRun = time.Now().Format(time.RFC3339)
 			defer pleromastodon_api_resp.Body.Close()
 			return o
@@ -87,15 +88,12 @@ func GetNodeInfo(endpoint string, o RunningInstance) (RunningInstance) {
 	indexstr := string(indexbin)
 
 	if strings.Contains(indexstr, "Pleroma") || strings.Contains(indexstr, "Soapbox") {
-		log.Print("Manual view: Pleroma" + endpoint)
 		o.Software = "pleroma"
 		o.Version = "guess"
 	} else if strings.Contains(indexstr, "Mastodon") {
-		log.Print("Manual view: Mastodon" + endpoint)
 		o.Software = "mastodon"
 		o.Version = "guess"
 	} else if strings.Contains(indexstr, "Gab") {
-		log.Print("Manual view: Gab" + endpoint)
 		o.Software = "gab"
 		o.Version = "guess"
 	}
@@ -115,12 +113,12 @@ func StartInstance(endpoint string) {
 	}
 
 	if o.Software == "pleroma" {
-		log.Print("Starting " + endpoint + " as " + o.Software)
+		log.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Poll"
 		UpdateRunner(endpoint, o)
 		PollMastodonPleroma(endpoint, &o)
 	} else if o.Software == "mastodon" {
-		log.Print("Starting " + endpoint + " as " + o.Software)
+		log.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
 		StreamMastodon(endpoint, &o)

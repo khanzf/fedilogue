@@ -90,9 +90,11 @@ func check_post(uri string) (PostJson, error) {
 
 	selectRet := pool.QueryRow(context.Background(), "SELECT id, inReplyTo, published, summary, content, normalized, attributedto, posthash, received_at FROM posts WHERE id = $1", uri)
 	err := selectRet.Scan(&postjson.ID, &postjson.InReplyTo, &postjson.Published, &postjson.Summary, &postjson.Content, &postjson.normalized, &postjson.AttributedTo, &postjson.posthash, &postjson.receivedAt)
+
 	if err == nil {
 		return postjson, nil
 	}
+
 	endslash := strings.Index(uri[8:], "/")
 	if endslash == -1 {
 		return postjson, errors.New("Invalid URI " + uri)
@@ -141,7 +143,7 @@ func check_post(uri string) (PostJson, error) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
 	if err != nil {
-		log.Print("INSERT posts error of " + uri + ": ", err)
+//		log.Print("INSERT posts error of " + uri + ": ", err)
 		return postjson, err
 	}
 
@@ -191,7 +193,7 @@ func check_user(uri string) (UserJson, error) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO accounts (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", userjson.ID, userjson.Type, userjson.Inbox, userjson.Outbox, userjson.Followers, userjson.Following, userjson.Url, userjson.PreferredUsername, userjson.Name, userjson.Summary, userjson.Icon.Url, userjson.Image.Url, userjson.PublicKey.PublicKeyPem, userjson.instance)
 	if err != nil {
-		log.Print("INSERT accounts error: ", err)
+//		log.Print("INSERT accounts error: ", err)
 		return userjson, err
 	}
 
