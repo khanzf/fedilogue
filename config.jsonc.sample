@@ -26,7 +26,8 @@
 	// Ignore the following instances
 	"banned": [
 		"switter.at",
-		"xxxtumblr.org"
+		"xxxtumblr.org",
+		"twitiverse.com"
 	],
 	
 	// Consider all posts from these instances to be bots
