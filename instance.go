@@ -20,9 +20,11 @@ func GetRunner(endpoint string) RunningInstance {
 	if exists == false {
 		o := RunningInstance{}
 
+		//tr := &http.Transport{MaxIdleConns: 10, IdleConnTimeout: 7200 * time.Second}
 		tr := &http.Transport{MaxIdleConns: 10, IdleConnTimeout: 7200 * time.Second}
 
 		o.client = http.Client{Transport: tr}
+		//o.client = http.Client{}
 		o.Status = KEEPALIVE
 		runninginstances[endpoint] = o
 	}

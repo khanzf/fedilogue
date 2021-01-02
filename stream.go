@@ -10,10 +10,8 @@ import (
 )
 
 func StreamMastodon(endpoint string, o *RunningInstance) {
-	http_client := http.Client{}
+	stream_client := http.Client{}
 
-	//var client_id string
-	//var client_secret string
 	var oauthData OAuth
 	var retry bool
 
@@ -46,7 +44,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			}
 		}
 
-		resp, err := http_client.Do(req)
+		resp, err := stream_client.Do(req)
 		if err != nil {
 			log.Print("Unable to stream "+api_timeline+": ", err)
 			return

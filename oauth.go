@@ -178,7 +178,7 @@ func oauth_login(endpoint string, o *RunningInstance, username string, password 
 }
 
 func oauth_refresh(endpoint string, client_id string, client_secret string, refresh_token string) (OAuth, error) {
-	authMap, err := json.Marshal(map[string]string{
+	authMap, _ := json.Marshal(map[string]string{
 		"redirect_uri":  "urn:ietf:wg:oauth:2.0:oob",
 		"grant_type":    "refresh_token",
 		"scope":         "read write follow push",

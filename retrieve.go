@@ -7,6 +7,7 @@ import (
 	"html"
 	"io/ioutil"
 	"log"
+"io"
 	"net/http"
 	"strings"
 	"time"
@@ -112,6 +113,8 @@ func check_post(uri string) (PostJson, error) {
 	if err != nil {
 		return postjson, errors.New("Read error on " + uri)
 	}
+	resp.Body.Close()
+
 	err = json.Unmarshal(body, &postjson)
 	if err != nil {
 		return postjson, err
@@ -187,6 +190,10 @@ func check_user(uri string) (UserJson, error) {
 		log.Print("Retrieval error: ", err)
 		return userjson, err
 	}
+
+io.Copy(ioutil.Discard, resp.Body)
+
+	resp.Body.Close()
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO accounts (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", userjson.ID, userjson.Type, userjson.Inbox, userjson.Outbox, userjson.Followers, userjson.Following, userjson.Url, userjson.PreferredUsername, userjson.Name, userjson.Summary, userjson.Icon.Url, userjson.Image.Url, userjson.PublicKey.PublicKeyPem, userjson.instance)
 	if err != nil {

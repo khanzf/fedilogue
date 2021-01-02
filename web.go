@@ -107,6 +107,9 @@ func inboxHandler() http.HandlerFunc {
 
 		var findtype RelayBase
 		err = json.Unmarshal(body, &findtype)
+		if err != nil {
+			log.Fatal("Unable to unmarshal here, exiting...")
+		}
 
 		switch findtype.Type {
 		case "Create":
