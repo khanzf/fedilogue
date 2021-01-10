@@ -92,9 +92,10 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			go check_post(newpost.Uri)
 
 			matchset := re.FindStringSubmatch(newpost.Uri)
-			newinstance := matchset[1]
-
-			go CheckInstance(newinstance, endpoint)
+			if matchset != nil {
+				newinstance := matchset[1]
+				go CheckInstance(newinstance, endpoint)
+			}
 		}
 		if retry == true {
 			time.Sleep(time.Minute * 30)

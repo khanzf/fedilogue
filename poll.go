@@ -113,7 +113,6 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			ri_mutex.Lock()
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
-			log.Print("Failure here", err.Error())
 			return
 		}
 
@@ -175,17 +174,17 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 		for _, newpost := range newposts {
 			go check_post(newpost.Uri)
 			matchset := re.FindStringSubmatch(newpost.Uri)
-			newinstance := matchset[1]
+			if matchset != nil {
+				newinstance := matchset[1]
 
-			log.Print(newinstance + " reported by " + endpoint)
+				// Check min_id
+				if newpost.Id > min_id {
+					min_id = newpost.Id
+				}
 
-			// Check min_id
-			if newpost.Id > min_id {
-				min_id = newpost.Id
+				// Only done if we are crawling
+				go CheckInstance(newinstance, endpoint)
 			}
-
-			// Only done if we are crawling
-			go CheckInstance(newinstance, endpoint)
 		}
 		time.Sleep(time.Second * 10)
 	}
