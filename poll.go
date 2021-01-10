@@ -1,13 +1,10 @@
 package main
 
 import (
-	//"crypto/sha1"
 	"encoding/json"
-	//"html"
 	"io/ioutil"
 	"log"
 	"net/http"
-	"strings"
 	"time"
 )
 
@@ -177,8 +174,10 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 
 		for _, newpost := range newposts {
 			go check_post(newpost.Uri)
-			at_sign := strings.Index(newpost.Account.Acct, "@")
-			newinstance := newpost.Account.Acct[at_sign+1:]
+			matchset := re.FindStringSubmatch(newpost.Uri)
+			newinstance := matchset[1]
+
+			log.Print(newinstance + " reported by " + endpoint)
 
 			// Check min_id
 			if newpost.Id > min_id {
@@ -186,21 +185,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			}
 
 			// Only done if we are crawling
-			if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
-				// Skip over this if its the same as the endpoint
-				if newinstance == endpoint {
-					continue
-				}
-				ri_mutex.Lock()
-				o, exists := runninginstances[newinstance]
-				if exists == false || o.Status == KEEPALIVE {
-					m := RunningInstance{}
-					runninginstances[newinstance] = m
-					go StartInstance(newinstance)
-				}
-
-				ri_mutex.Unlock()
-			}
+			go CheckInstance(newinstance, endpoint)
 		}
 		time.Sleep(time.Second * 10)
 	}

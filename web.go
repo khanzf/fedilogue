@@ -125,20 +125,7 @@ func inboxHandler() http.HandlerFunc {
 			newinstance := createobject.ID[8 : 8+slashend]
 			log.Print("The at sign is: ", newinstance)
 
-			// Only done if we are crawling
-			if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
-				// Skip over this if its the same as the endpoint
-				ri_mutex.Lock()
-				o, exists := runninginstances[newinstance]
-				if exists == false || o.Status == KEEPALIVE {
-					m := RunningInstance{}
-					runninginstances[newinstance] = m
-					go StartInstance(newinstance)
-				}
-
-				ri_mutex.Unlock()
-
-			}
+			go CheckInstance(newinstance, "")
 
 		case "Like":
 		case "Announcement":

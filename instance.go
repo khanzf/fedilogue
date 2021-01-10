@@ -9,10 +9,12 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"net"
 )
 
 var p *bluemonday.Policy
 var spaceReg *regexp.Regexp
+var re *regexp.Regexp
 
 func GetRunner(endpoint string) RunningInstance {
 	ri_mutex.Lock()
@@ -100,6 +102,29 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 
 	return o
 }
+
+func CheckInstance(newinstance string, callerEndpoint string) {
+	if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
+		_, err := net.LookupHost(newinstance)
+		if err != nil { // Bad hostname
+			return
+		}
+		// Skip over this if its the same as the endpoint
+		if newinstance == callerEndpoint {
+			return
+		}
+		ri_mutex.Lock()
+		o, exists := runninginstances[newinstance]
+		if exists == false || o.Status == KEEPALIVE {
+			m := RunningInstance{}
+			runninginstances[newinstance] = m
+			go StartInstance(newinstance)
+		}
+
+		ri_mutex.Unlock()
+	}
+}
+
 
 func StartInstance(endpoint string) {
 	// Check if exists. If so, get the object. If not, create it

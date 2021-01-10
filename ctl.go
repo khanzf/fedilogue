@@ -7,7 +7,6 @@ import (
 	"io"
 	"log"
 	"net"
-	"os"
 )
 
 func startctl() {
@@ -44,12 +43,10 @@ func handleClient(commandClient net.Conn) {
 	var responseback ResponseBack
 	n, err := io.ReadFull(commandClient, sizebyte)
 	if err != nil {
-		fmt.Println("Read error", err)
-		os.Exit(1)
+		log.Fatal("Read error: ", err)
 	}
 	if n != 4 {
-		fmt.Println("Did not read 4 bytes, failure.")
-		os.Exit(1)
+		log.Fatal("Did not read 4 bytes, failure.")
 	}
 	jsonsize := int(binary.LittleEndian.Uint32(sizebyte))
 	jsonbyte := make([]byte, jsonsize)
@@ -95,8 +92,7 @@ func handleClient(commandClient net.Conn) {
 
 	responsebytes, err := json.Marshal(responseback)
 	if err != nil {
-		fmt.Println("Error: ", err)
-		os.Exit(1)
+		log.Fatal("Error: ", err)
 	}
 
 	n = len(responsebytes)
@@ -104,20 +100,17 @@ func handleClient(commandClient net.Conn) {
 
 	_, err = commandClient.Write(sizebyte)
 	if err != nil {
-		fmt.Println("Error on write:", err)
-		os.Exit(1)
+		log.Fatal("Error on write:", err)
 	}
 
 	responsebyte, err := json.Marshal(responseback)
 	if err != nil {
-		fmt.Println("Error response back: ", err)
-		os.Exit(1)
+		log.Fatal("Error response back: ", err)
 	}
 
 	_, err = commandClient.Write(responsebyte)
 	if err != nil {
-		fmt.Println("Error on write:", err)
-		os.Exit(1)
+		log.Fatal("Error on write:", err)
 	}
 	commandClient.Close()
 }

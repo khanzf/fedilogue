@@ -91,20 +91,10 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 
 			go check_post(newpost.Uri)
 
-			at_sign := strings.Index(newpost.Account.Acct, "@")
-			newinstance := newpost.Account.Acct[at_sign+1:]
+			matchset := re.FindStringSubmatch(newpost.Uri)
+			newinstance := matchset[1]
 
-			if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
-				ri_mutex.Lock()
-				o, exists := runninginstances[newinstance]
-				if exists == false || o.Status == KEEPALIVE {
-					m := RunningInstance{}
-					runninginstances[newinstance] = m
-					go StartInstance(newinstance)
-				}
-
-				ri_mutex.Unlock()
-			}
+			go CheckInstance(newinstance, endpoint)
 		}
 		if retry == true {
 			time.Sleep(time.Minute * 30)
@@ -112,11 +102,4 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			break
 		}
 	}
-
-	//	ri_mutex.Lock()
-	//	m = runninginstances[endpoint]
-	//	m.LastRun = time.Now().Format(time.RFC3339)
-	//	m.Status = STREAM_ENDED
-	//	runninginstances[endpoint] = m
-	//	ri_mutex.Unlock()
 }
