@@ -32,6 +32,7 @@ func main() {
 
 	p = bluemonday.NewPolicy()
 	spaceReg = regexp.MustCompile(`[\s\t\.]+`)
+	removeHTMLReg = regexp.MustCompile(`<\/?\s*br\s*>`)
 	re = regexp.MustCompile("^https?://([^/]*)/(.*)$")
 
 	for _, endpoint := range settings.Autostart {

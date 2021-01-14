@@ -10,7 +10,14 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"regexp"
+	"github.com/microcosm-cc/bluemonday"
 )
+
+var p *bluemonday.Policy
+var spaceReg *regexp.Regexp
+var removeHTMLReg *regexp.Regexp
+var re *regexp.Regexp
 
 type ImageType struct {
 	//	Type	string `json:"type"`
@@ -137,7 +144,8 @@ func check_post(uri string) (PostJson, error) {
 		return postjson, err
 	}
 
-	postjson.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(postjson.Content)))
+	postjson.normalized = removeHTMLReg.ReplaceAllString(postjson.Content, " ")
+	postjson.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(postjson.normalized)))
 	postjson.normalized = spaceReg.ReplaceAllString(postjson.normalized, " ")
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)

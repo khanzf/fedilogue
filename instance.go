@@ -2,18 +2,12 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/microcosm-cc/bluemonday"
 	"io/ioutil"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 	"net"
 )
-
-var p *bluemonday.Policy
-var spaceReg *regexp.Regexp
-var re *regexp.Regexp
 
 func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 	var resp *http.Response
