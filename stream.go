@@ -3,14 +3,24 @@ package main
 import (
 	"bufio"
 	"encoding/json"
-	"log"
 	"net/http"
 	"strings"
 	"time"
+	"net"
 )
 
 func StreamMastodon(endpoint string, o *RunningInstance) {
-	stream_client := http.Client{}
+	tr := &http.Transport{
+		MaxIdleConns: 10,
+		IdleConnTimeout: 7200 * time.Second,
+		DialContext: (&net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 30 * time.Second,
+			DualStack: true,
+		}).DialContext,
+	}
+
+	stream_client := http.Client{Transport: tr}
 
 	var oauthData OAuth
 	var retry bool
@@ -20,7 +30,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 		api_timeline := "https://" + endpoint + "/api/v1/streaming/public"
 		req, err := http.NewRequest("GET", api_timeline, nil)
 		if err != nil {
-			log.Print("Unable to create new request")
+			logFatal.Fatal("Unable to create new request for " + endpoint + ", exiting.")
 			return
 		}
 
@@ -30,12 +40,12 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 
 				err = get_client(endpoint, o)
 				if err != nil {
-					log.Fatal("Unable to register client: ", err)
+					logWarn.Print("Unable to register client: ", err)
 				}
 
 				oauthData, err = oauth_login(endpoint, o, extaccount.Username, extaccount.Password)
 				if err != nil {
-					log.Print("Unable to login: ", err)
+					logWarn.Print("Unable to login: ", err)
 					return
 				}
 
@@ -44,9 +54,19 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			}
 		}
 
-		resp, err := stream_client.Do(req)
+		var resp *http.Response
+
+		for tries := 0; tries < 10; tries++ {
+			resp, err = stream_client.Do(req)
+			if err != nil {
+				time.Sleep(time.Minute * 5)
+				logWarn.Print("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes, ", err)
+				continue
+			}
+			break
+		}
 		if err != nil {
-			log.Print("Unable to stream "+api_timeline+": ", err)
+			logErr.Print("Unable to stream " + api_timeline + ": ", err)
 			return
 		}
 		defer resp.Body.Close()
@@ -78,8 +98,8 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 					jsondata := token[1][1:]
 					err := json.Unmarshal([]byte(jsondata), &newpost)
 					if err != nil {
+						logDebug.Print("Unable to parse data from "+endpoint+", but still connected.")
 						continue
-						log.Fatal("Unable to unmarshal with error: ", err)
 					}
 					retry = true
 				default:

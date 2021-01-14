@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"io"
 	"io/ioutil"
-	"log"
 	"net/http"
 	"os"
 )
@@ -38,12 +37,13 @@ func register_client(endpoint string, o *RunningInstance) error {
 
 	resp, err := o.client.Post(api_base_apps, "application/json", requestBodybytes)
 	if err != nil {
-		log.Fatal("Unable to connect to "+api_base_apps+" ", err)
+		logErr.Print("Unable to connect to "+api_base_apps+" ", err)
+		return err
 	}
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatal("Unable to read HTTP response: ", err)
+		logErr.Print("Unable to read HTTP response: ", err)
 		o.client_id = ""
 		o.client_secret = ""
 		return err
@@ -53,7 +53,7 @@ func register_client(endpoint string, o *RunningInstance) error {
 	bodymap := make(map[string]string)
 	err = json.Unmarshal(body, &bodymap)
 	if err != nil {
-		log.Fatal("Unable to Unmarshal response: ", err)
+		logErr.Print("Unable to parse response from "+endpoint+": ", err)
 		o.client_id = ""
 		o.client_secret = ""
 		return err
@@ -63,24 +63,23 @@ func register_client(endpoint string, o *RunningInstance) error {
 
 	f, err := os.Create("clients/" + endpoint)
 	if err != nil {
-		log.Fatal("Unable to create "+client_file+": ", err)
+		logErr.Print("Unable to create "+client_file+": ", err)
 		o.client_id = ""
 		o.client_secret = ""
 		return err
-		//return bodymap["client_id"], bodymap["client_secret"], nil
 	}
 	defer f.Close()
 
 	_, err = io.WriteString(f, bodymap["client_id"]+"\n")
 	if err != nil {
-		log.Fatal("Unable to write client_id line: ", err)
+		logErr.Print("Unable to write client_id line to file "+client_file+": ", err)
 		o.client_id = bodymap["client_id"]
 		o.client_secret = bodymap["client_secret"]
 		return nil
 	}
 	_, err = io.WriteString(f, bodymap["client_secret"]+"\n")
 	if err != nil {
-		log.Fatal("Unable to write client_secret line: ", err)
+		logErr.Print("Unable to write client_secret to file "+client_file+": ", err)
 		o.client_id = bodymap["client_id"]
 		o.client_secret = bodymap["client_secret"]
 		return nil
@@ -98,9 +97,8 @@ func get_client(endpoint string, o *RunningInstance) error {
 	if os.IsNotExist(err) == false { // The file exists
 		f, err := os.Open(client_file)
 		if err != nil {
-			log.Print("Unable to open " + client_file + ", creating new client")
+			logErr.Print("Unable to open " + client_file + ", creating new client")
 			return err
-			//			return register_client(endpoint, o)
 		}
 		defer f.Close()
 
@@ -109,17 +107,14 @@ func get_client(endpoint string, o *RunningInstance) error {
 		client_id_bin, _, err := rd.ReadLine()
 		o.client_id = string(client_id_bin)
 		if err != nil {
-			log.Print("Unable to read client_id line of " + client_file + ", building new client")
+			logErr.Print("Unable to read client_id line of " + client_file + ", building new client")
 			return err
-			//			return register_client(endpoint, o)
 		}
 		client_secret_bin, _, err := rd.ReadLine()
 		o.client_secret = string(client_secret_bin)
 		if err != nil {
-			log.Print("Unable to read client_secret line of " + client_file + ", building new client")
+			logErr.Print("Unable to read client_secret line of " + client_file + ", building new client")
 			return err
-			//			return register_client(endpoint, o)
-			//			return o
 		}
 
 		return nil
@@ -143,7 +138,7 @@ func oauth_login(endpoint string, o *RunningInstance, username string, password 
 	})
 
 	if err != nil {
-		log.Print("Unable to create Authentication map")
+		logErr.Print("Unable to create Authentication map for "+endpoint)
 		return OAuth{}, err
 	}
 
@@ -151,30 +146,29 @@ func oauth_login(endpoint string, o *RunningInstance, username string, password 
 
 	resp, err := http.Post("https://"+endpoint+"/oauth/token", "application/json", authMapbytes)
 	if err != nil {
-		log.Print("Cannot connect to "+endpoint+": ", err)
+		logErr.Print("Cannot connect to "+endpoint+": ", err)
 		return OAuth{}, err
 	}
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
-		log.Print("Unable to read response data: ", err)
+		logErr.Print("Unable to read response data for "+endpoint+": ", err)
 		return OAuth{}, err
 	}
 
 	if resp.StatusCode == 400 {
-		log.Print("Unable to authenticate")
+		logErr.Print("Unable to authenticate to " + endpoint)
 		return OAuth{}, &authError{"Authentication error"}
 	}
 
 	oauthData := OAuth{}
 	err = json.Unmarshal(body, &oauthData)
 	if err != nil {
-		log.Print("Unable to Unmarshal json data: ", err)
+		logErr.Print("Unable to parse json data for "+endpoint+": ", err)
 		return OAuth{}, err
 	}
 
 	return oauthData, nil
-
 }
 
 func oauth_refresh(endpoint string, client_id string, client_secret string, refresh_token string) (OAuth, error) {
@@ -191,20 +185,20 @@ func oauth_refresh(endpoint string, client_id string, client_secret string, refr
 
 	resp, err := http.Post("https://"+endpoint+"/oauth/token", "application/json", authMapbytes)
 	if err != nil {
-		log.Print("Cannot connect to "+endpoint+": ", err)
+		logErr.Print("Unable to connect to "+endpoint+": ", err)
 		return OAuth{}, err
 	}
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
-		log.Print("Unable to read response data: ", err)
+		logErr.Print("Unable to read response data for "+endpoint+": ", err)
 		return OAuth{}, err
 	}
 
 	oauthData := OAuth{}
 	err = json.Unmarshal(body, &oauthData)
 	if err != nil {
-		log.Print("Unable to Unmarshal json data: ", err)
+		logErr.Print("Unable to parse json data for "+endpoint+": ", err)
 		return oauthData, err
 	}
 

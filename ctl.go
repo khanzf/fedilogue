@@ -3,17 +3,15 @@ package main
 import (
 	"encoding/binary"
 	"encoding/json"
-	"fmt"
 	"io"
-	"log"
 	"net"
 )
 
 func startctl() {
-	log.Print("Starting ctl listener on 127.0.0.1:5555")
+	logInfo.Print("Starting ctl listener on 127.0.0.1:5555")
 	l, err := net.Listen("tcp", "127.0.0.1:5555")
 	if err != nil {
-		log.Fatal("Unable to start listener:", err)
+		logFatal.Fatal("Unable to start listener:", err)
 	}
 	defer l.Close()
 
@@ -23,7 +21,7 @@ func startctl() {
 		for {
 			c, err := l.Accept()
 			if err != nil {
-				log.Fatal("Error on accept", err)
+				logFatal.Fatal("Error on accept", err)
 			}
 			commandClient <- c
 		}
@@ -43,35 +41,37 @@ func handleClient(commandClient net.Conn) {
 	var responseback ResponseBack
 	n, err := io.ReadFull(commandClient, sizebyte)
 	if err != nil {
-		log.Fatal("Read error: ", err)
+		logFatal.Fatal("Read error: ", err)
+		return
 	}
 	if n != 4 {
-		log.Fatal("Did not read 4 bytes, failure.")
+		logFatal.Fatal("Did not read 4 bytes, failure.")
+		return
 	}
 	jsonsize := int(binary.LittleEndian.Uint32(sizebyte))
 	jsonbyte := make([]byte, jsonsize)
 	n, err = io.ReadFull(commandClient, jsonbyte)
 	if err != nil {
-		log.Fatal("Unable to unmarshal")
+		logFatal.Fatal("Unable to unmarshal")
 	}
 	if n != jsonsize {
-		log.Fatal("Failed to read json size of ", n)
+		logFatal.Fatal("Failed to read json size of ", n)
 	}
 
 	err = json.Unmarshal(jsonbyte, &commandmap)
 	if err != nil {
-		log.Fatal("Unable to unmarshal")
+		logFatal.Fatal("Unable to unmarshal")
 	}
 
 	switch commandmap.Type {
 	case "status":
 		responseback.Message = "Ok"
 	case "add":
-		log.Print("Manually added instance: " + commandmap.Endpoint)
+		logInfo.Print("Manually added instance: " + commandmap.Endpoint)
 		ri_mutex.Lock()
 		_, exists := runninginstances[commandmap.Endpoint]
 		if exists == true {
-			log.Println("Already exists: " + commandmap.Endpoint)
+			logInfo.Println("Already exists: " + commandmap.Endpoint)
 			responseback.Message = "Exists: " + commandmap.Endpoint
 		} else {
 			responseback.Message = "Added: " + commandmap.Endpoint
@@ -80,11 +80,11 @@ func handleClient(commandClient net.Conn) {
 		}
 		ri_mutex.Unlock()
 	case "suspend":
-		fmt.Println("Suspend")
+		logFatal.Fatal("Suspend")
 	case "resume":
-		fmt.Println("Resume")
+		logFatal.Fatal("Resume")
 	default:
-		fmt.Println("Something else")
+		logFatal.Fatal("Something else")
 	}
 
 	responseback.Type = "status"
@@ -92,7 +92,7 @@ func handleClient(commandClient net.Conn) {
 
 	responsebytes, err := json.Marshal(responseback)
 	if err != nil {
-		log.Fatal("Error: ", err)
+		logErr.Fatal(err)
 	}
 
 	n = len(responsebytes)
@@ -100,17 +100,17 @@ func handleClient(commandClient net.Conn) {
 
 	_, err = commandClient.Write(sizebyte)
 	if err != nil {
-		log.Fatal("Error on write:", err)
+		logFatal.Fatal("Error on write:", err)
 	}
 
 	responsebyte, err := json.Marshal(responseback)
 	if err != nil {
-		log.Fatal("Error response back: ", err)
+		logFatal.Fatal("Error response back: ", err)
 	}
 
 	_, err = commandClient.Write(responsebyte)
 	if err != nil {
-		log.Fatal("Error on write:", err)
+		logFatal.Fatal("Error on write:", err)
 	}
 	commandClient.Close()
 }

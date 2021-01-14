@@ -6,7 +6,6 @@ import (
 	"errors"
 	"html"
 	"io/ioutil"
-	"log"
 	"io"
 	"net/http"
 	"strings"
@@ -139,7 +138,7 @@ func check_post(uri string) (PostJson, error) {
 	}
 
 	postjson.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(postjson.Content)))
-	spaceReg.ReplaceAllString(postjson.normalized, " ")
+	postjson.normalized = spaceReg.ReplaceAllString(postjson.normalized, " ")
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
 	if err != nil {
@@ -182,15 +181,28 @@ func check_user(uri string) (UserJson, error) {
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Add("Accept", "application/ld+json")
 
-	resp, err := o.client.Do(req)
-	if err != nil {
-		log.Print("Retrieval error: ", err)
-		return userjson, err
+	var resp *http.Response
+	tries := 0
+	for {
+		resp, err = o.client.Do(req)
+		if err != nil {
+			if tries > 10 {
+				logErr.Print("Unable to connect to "+uri+" attempt 10/10, giving up.")
+				return userjson, err
+			}
+			logWarn.Print("Unable to connect to "+uri+", attempt ",tries+1,"+/10 sleeping for 30 seconds.")
+			time.Sleep(time.Second * 30)
+			tries = tries + 1
+			continue
+		}
+		break
 	}
 
 	err = json.NewDecoder(resp.Body).Decode(&userjson)
 	if err != nil {
-		log.Print("Retrieval error: ", err)
+		// Going forward, this might need to be double-checked, but for now just die
+//		log.Fatal("Retrieval error 2: ", err)
+		tries = tries + 1
 		return userjson, err
 	}
 
@@ -200,7 +212,6 @@ func check_user(uri string) (UserJson, error) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO accounts (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", userjson.ID, userjson.Type, userjson.Inbox, userjson.Outbox, userjson.Followers, userjson.Following, userjson.Url, userjson.PreferredUsername, userjson.Name, userjson.Summary, userjson.Icon.Url, userjson.Image.Url, userjson.PublicKey.PublicKeyPem, userjson.instance)
 	if err != nil {
-		//		log.Print("INSERT accounts error: ", err)
 		return userjson, err
 	}
 

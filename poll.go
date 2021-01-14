@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"io/ioutil"
-	"log"
 	"net/http"
 	"time"
 )
@@ -53,7 +52,6 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 	min_id := ""
 
 	parsing_error := 0
-	unprocess_error := 0
 	use_auth := false
 
 	var last_refresh int64
@@ -68,13 +66,13 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			o := GetRunner(endpoint)
 			err = get_client(endpoint, &o)
 			if err != nil {
-				log.Print("Unable to register client: ", err)
+				logErr.Print("Unable to register client for " + endpoint + ": ", err)
 				return
 			}
 
 			oauthData, err = oauth_login(endpoint, &o, extaccount.Username, extaccount.Password)
 			if err != nil {
-				log.Print("Unable to login: ", err)
+				logErr.Print("Unable to login to " + endpoint + ": ", err)
 				return
 			}
 			last_refresh = time.Now().Unix()
@@ -90,7 +88,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 		api_timeline := "https://" + endpoint + "/api/v1/timelines/public?limit=40&since_id=" + min_id
 		req, err := http.NewRequest("GET", api_timeline, nil)
 		if err != nil {
-			log.Print("Unable to create new request")
+			logFatal.Fatal("Unable to create new request for " + endpoint + ": ", err)
 			return
 		}
 
@@ -98,7 +96,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			if time.Now().Unix() > last_refresh+oauthData.Expires_in {
 				oauthData, err = oauth_refresh(endpoint, client_id, client_secret, oauthData.Refresh_token)
 				if err != nil {
-					log.Print("Unable to refresh: ", err)
+					logWarn.Fatal("Unable to refresh oauth token for " + endpoint + ": ", err)
 					return
 				}
 				last_refresh = time.Now().Unix()
@@ -107,31 +105,28 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 		}
 
 		m.LastRun = time.Now().Format(time.RFC3339)
-		resp, err := o.client.Do(req)
+		resp, err := DoTries(o, req)
 		if err != nil {
 			m.Status = CLIENT_ISSUE
 			ri_mutex.Lock()
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
+			logWarn.Print("Giving up on " + endpoint + ": ", err.Error())
 			return
 		}
 
 		if resp.StatusCode == TOOMANYREQUESTS { // Short Delay, 30 seconds
-			log.Print("Delaying "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
+			logWarn.Print("Delaying "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = resp.StatusCode
 			ri_mutex.Lock()
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
-			if unprocess_error > 5 {
-				log.Print("Exiting for " + endpoint)
-			}
-			unprocess_error = unprocess_error + 1
 			time.Sleep(time.Second * 30)
 			continue
 		} else if resp.StatusCode == INTERNAL_ERROR { // Longer delay, 1 hour
-			log.Print("Suspending "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
+			logWarn.Print("Suspending " + endpoint + ", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = 765
@@ -141,7 +136,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			time.Sleep(time.Second * 3600)
 			continue
 		} else if resp.StatusCode != 200 { // Crash
-			log.Print("Terminating "+endpoint+", gave status ", resp.StatusCode)
+			logErr.Print("Terminating " + endpoint + ", gave status ", resp.StatusCode)
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = resp.StatusCode
@@ -158,7 +153,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 				ri_mutex.Lock()
 				runninginstances[endpoint] = m
 				ri_mutex.Unlock()
-				log.Print("Giving up on " + endpoint)
+				logErr.Print("Giving up on " + endpoint + " after 5 unmarshal errors.")
 				return
 			}
 			parsing_error = parsing_error + 1
@@ -182,7 +177,6 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 					min_id = newpost.Id
 				}
 
-				// Only done if we are crawling
 				go CheckInstance(newinstance, endpoint)
 			}
 		}

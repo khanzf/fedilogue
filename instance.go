@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"github.com/microcosm-cc/bluemonday"
 	"io/ioutil"
-	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -16,17 +15,40 @@ var p *bluemonday.Policy
 var spaceReg *regexp.Regexp
 var re *regexp.Regexp
 
+func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
+	var resp *http.Response
+	var err error
+
+	for tries := 0; tries < 10; tries++ {
+		resp, err = o.client.Do(req)
+		if err != nil {
+			// URL.Scheme, Host, Path Opaque
+			logWarn.Print("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes: ", err)
+			time.Sleep(time.Minute * 5)
+			continue
+		}
+		break
+	}
+	return resp, err
+}
+
 func GetRunner(endpoint string) RunningInstance {
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
 	if exists == false {
 		o := RunningInstance{}
 
-		//tr := &http.Transport{MaxIdleConns: 10, IdleConnTimeout: 7200 * time.Second}
-		tr := &http.Transport{MaxIdleConns: 10, IdleConnTimeout: 7200 * time.Second}
+		tr := &http.Transport{
+			MaxIdleConns: 10,
+			IdleConnTimeout: 7200 * time.Second,
+			DialContext: (&net.Dialer{
+				Timeout:   30 * time.Second,
+				KeepAlive: 30 * time.Second,
+				DualStack: true,
+			}).DialContext,
+		}
 
 		o.client = http.Client{Transport: tr}
-		//o.client = http.Client{}
 		o.Status = KEEPALIVE
 		runninginstances[endpoint] = o
 	}
@@ -72,11 +94,11 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 	// Check the front page
 	index_uri := "https://" + endpoint + "/"
 	req, _ = http.NewRequest("GET", index_uri, nil)
-	resp_index, err := o.client.Do(req)
+	resp_index, err := DoTries(&o, req)
 	o.LastRun = time.Now().Format(time.RFC3339)
 	if err != nil {
 		o.Status = UNSUPPORTED_INSTANCE
-		log.Print("Unable to connect to " + endpoint + ", giving up")
+		logWarn.Print("Unable to connect to " + endpoint + ", giving up")
 		return o
 	}
 	defer resp_index.Body.Close()
@@ -84,7 +106,7 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 	indexbin, err := ioutil.ReadAll(resp_index.Body)
 	if err != nil {
 		o.Status = UNSUPPORTED_INSTANCE
-		log.Print("Unable to read index of " + endpoint + ", giving up")
+		logWarn.Print("Unable to read index of " + endpoint + ", giving up")
 		return o
 	}
 	indexstr := string(indexbin)
@@ -105,10 +127,26 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 
 func CheckInstance(newinstance string, callerEndpoint string) {
 	if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
-		_, err := net.LookupHost(newinstance)
-		if err != nil { // Bad hostname
+		// Skip over this if its the same as the endpoint or empty
+		if newinstance == callerEndpoint || newinstance == "" {
 			return
 		}
+
+		var err error
+		for attempt := 0; attempt > 5; attempt = attempt + 1 {
+			_, err = net.LookupHost(newinstance)
+			if err != nil {
+				logDebug.Print("Unable to resolve " + newinstance + " attempt ", attempt, "/5. Sleeping for 30 seconds")
+				time.Sleep(time.Second * 30)
+				continue
+			}
+			break
+		}
+		if err != nil {
+			logWarn.Print("Unable to resolve ", newinstance, " after 5 attempts, giving up: ", err)
+			return
+		}
+
 		// Skip over this if its the same as the endpoint
 		if newinstance == callerEndpoint {
 			return
@@ -138,14 +176,16 @@ func StartInstance(endpoint string) {
 	}
 
 	if o.Software == "pleroma" {
-		log.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
+		logInfo.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Poll"
 		UpdateRunner(endpoint, o)
 		PollMastodonPleroma(endpoint, &o)
 	} else if o.Software == "mastodon" {
-		log.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
+		logInfo.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
 		StreamMastodon(endpoint, &o)
+	} else {
+		logWarn.Print("Unsupported endpoint " + endpoint)
 	}
 }

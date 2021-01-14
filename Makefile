@@ -1,5 +1,5 @@
-FEDILOGUE_GOFILES = fedilogue.go ctl.go headers.go instance.go poll.go stream.go web.go db.go config.go oauth.go retrieve.go
-FEDICTL_GOFILES = fedictl.go headers.go
+FEDILOGUE_GOFILES = fedilogue.go ctl.go headers.go instance.go poll.go stream.go web.go db.go config.go oauth.go retrieve.go log.go
+FEDICTL_GOFILES = fedictl.go headers.go log.go
 
 build:
 	go build -o fedilogue $(FEDILOGUE_GOFILES) 

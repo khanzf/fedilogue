@@ -3,7 +3,6 @@ package main
 import (
 	"github.com/jackc/pgx/pgxpool"
 	"github.com/microcosm-cc/bluemonday"
-	"log"
 	"net/http"
 	_ "net/http/pprof"
 	"regexp"
@@ -17,12 +16,13 @@ var ri_mutex = &sync.Mutex{}
 var pool *pgxpool.Pool
 
 func startpprof() {
-	log.Print("Starting http/pprof on :7777")
-	log.Fatal(http.ListenAndServe("127.0.0.1:7777", nil))
+	logInfo.Print("Starting http/pprof on :7777")
+	logFatal.Fatal(http.ListenAndServe("127.0.0.1:7777", nil))
 }
 
 func main() {
 	// Initial Setup
+	logInit()
 	runninginstances = make(map[string]RunningInstance)
 
 	getSettings()
@@ -31,12 +31,11 @@ func main() {
 	pool = getDbPool()
 
 	p = bluemonday.NewPolicy()
-	spaceReg = regexp.MustCompile(`\s+`)
-//	re = regexp.MustCompile("^https?://(.*)/.*$")
+	spaceReg = regexp.MustCompile(`[\s\t\.]+`)
 	re = regexp.MustCompile("^https?://([^/]*)/(.*)$")
 
 	for _, endpoint := range settings.Autostart {
-		log.Print("Autostarting " + endpoint)
+		logInfo.Print("Autostarting " + endpoint)
 		ri_mutex.Lock()
 		_, exists := runninginstances[endpoint]
 		if exists == false {

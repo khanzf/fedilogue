@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"io/ioutil"
-	"log"
 	"muzzammil.xyz/jsonc"
 )
 
@@ -67,15 +66,15 @@ func stringexists(needle string, haystack []string) bool {
 func getSettings() {
 	c, err := ioutil.ReadFile("config.jsonc")
 	if err != nil {
-		log.Fatal("Unable to open config.jsonc, exiting: ", err)
+		logFatal.Fatal("Unable to open config.jsonc, exiting: ", err)
 	}
 	jsoncbin := jsonc.ToJSON(c) // Calling jsonc.ToJSON() to convert JSONC to JSON
 	if jsonc.Valid(jsoncbin) == false {
-		log.Fatal("Invalid jsonc, exiting.")
+		logFatal.Fatal("Invalid jsonc, exiting.")
 	}
 
 	err = json.Unmarshal(jsoncbin, &settings)
 	if err != nil {
-		log.Fatal("Unable to parse config.jsonc, exiting: ", err)
+		logFatal.Fatal("Unable to parse config.jsonc, exiting: ", err)
 	}
 }
