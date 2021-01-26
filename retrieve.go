@@ -109,9 +109,10 @@ func check_post(uri string) (PostJson, error) {
 
 	o := GetHTTPSession(postjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
+	req.Header.Set("User-Agent", "Tusky")
 	req.Header.Add("Accept", "application/ld+json")
 
-	resp, err := o.client.Do(req)
+	resp, err := DoTries(&o, req)
 	if err != nil {
 		return postjson, errors.New("Connection error to " + uri)
 	}
@@ -189,6 +190,7 @@ func check_user(uri string) (UserJson, error) {
 
 	o := GetHTTPSession(userjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
+	req.Header.Set("User-Agent", "Tusky")
 	req.Header.Add("Accept", "application/ld+json")
 
 	var resp *http.Response

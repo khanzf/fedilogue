@@ -66,8 +66,9 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 	pleromastodon_nodeinfo_uri := "https://" + endpoint + "/nodeinfo/2.0.json"
 
 	req, _ := http.NewRequest("GET", pleromastodon_nodeinfo_uri, nil)
+	req.Header.Set("User-Agent", "Tusky")
 
-	pleromastodon_api_resp, err := o.client.Do(req)
+	pleromastodon_api_resp, err := DoTries(&o, req)
 	if err != nil {
 		return o
 	} else {
@@ -88,6 +89,7 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 	// Check the front page
 	index_uri := "https://" + endpoint + "/"
 	req, _ = http.NewRequest("GET", index_uri, nil)
+	req.Header.Set("User-Agent", "Tusky")
 	resp_index, err := DoTries(&o, req)
 	o.LastRun = time.Now().Format(time.RFC3339)
 	if err != nil {

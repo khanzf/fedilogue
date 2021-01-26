@@ -87,6 +87,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 
 		api_timeline := "https://" + endpoint + "/api/v1/timelines/public?limit=40&since_id=" + min_id
 		req, err := http.NewRequest("GET", api_timeline, nil)
+		req.Header.Set("User-Agent", "Tusky")
 		if err != nil {
 			logFatal.Fatal("Unable to create new request for " + endpoint + ": ", err)
 			return
