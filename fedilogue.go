@@ -34,6 +34,7 @@ func main() {
 	spaceReg = regexp.MustCompile(`[\s\t\.]+`)
 	removeHTMLReg = regexp.MustCompile(`<\/?\s*br\s*>`)
 	re = regexp.MustCompile("^https?://([^/]*)/(.*)$")
+	matchurl = regexp.MustCompile("http?s://[\\w\\-]+\\.[\\w\\-]+\\S*")
 
 	for _, endpoint := range settings.Autostart {
 		logInfo.Print("Autostarting " + endpoint)
