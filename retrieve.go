@@ -70,6 +70,7 @@ type PostJson struct {
 	instance string
 }
 
+/*
 func GetHTTPSession(endpoint string) RunningInstance {
 	ri_mutex.Lock()
 	o, exist := runninginstances[endpoint]
@@ -86,6 +87,7 @@ func GetHTTPSession(endpoint string) RunningInstance {
 
 	return o
 }
+*/
 
 func check_post(uri string) (PostJson, error) {
 	var postjson PostJson
@@ -107,7 +109,7 @@ func check_post(uri string) (PostJson, error) {
 	}
 	postjson.instance = uri[8 : endslash+8]
 
-	o := GetHTTPSession(postjson.instance)
+	o, _ := GetRunner(postjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Set("User-Agent", "Tusky")
 	req.Header.Add("Accept", "application/ld+json")
@@ -188,7 +190,7 @@ func check_user(uri string) (UserJson, error) {
 	}
 	userjson.instance = uri[8 : endslash+8]
 
-	o := GetHTTPSession(userjson.instance)
+	o, _ := GetRunner(userjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Set("User-Agent", "Tusky")
 	req.Header.Add("Accept", "application/ld+json")

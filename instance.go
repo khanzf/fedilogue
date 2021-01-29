@@ -26,7 +26,7 @@ func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 	return resp, err
 }
 
-func GetRunner(endpoint string) RunningInstance {
+func GetRunner(endpoint string) (RunningInstance, bool) {
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
 	if exists == false {
@@ -48,7 +48,7 @@ func GetRunner(endpoint string) RunningInstance {
 	}
 	ri_mutex.Unlock()
 
-	return o
+	return o, exists
 }
 
 func UpdateRunner(endpoint string, o RunningInstance) {
@@ -162,7 +162,7 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 
 func StartInstance(endpoint string) {
 	// Check if exists. If so, get the object. If not, create it
-	o := GetRunner(endpoint)
+	o, _ := GetRunner(endpoint)
 
 	o = GetNodeInfo(endpoint, o)
 	UpdateRunner(endpoint, o)

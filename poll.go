@@ -63,7 +63,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 	for _, extaccount := range settings.Externalaccounts {
 		if extaccount.Endpoint == endpoint {
 			use_auth = true
-			o := GetRunner(endpoint)
+			o, _ := GetRunner(endpoint)
 			err = get_client(endpoint, &o)
 			if err != nil {
 				logErr.Print("Unable to register client for " + endpoint + ": ", err)
