@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"io/ioutil"
 	"net/http"
+	"net/url"
+	"math/rand"
 	"strings"
 	"time"
 	"net"
+	"fmt"
 )
 
 func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
@@ -28,7 +31,7 @@ func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 
 func BuildClient(endpoint string) http.Client {
 	tr := &http.Transport{
-		MaxIdleConns: 10,
+		MaxIdleConns: 2,
 		IdleConnTimeout: 3600 * time.Second,
 		DialContext: (&net.Dialer{
 			Timeout:   30 * time.Second,
@@ -37,6 +40,17 @@ func BuildClient(endpoint string) http.Client {
 		}).DialContext,
 	}
 	client := http.Client{Transport: tr}
+
+	if len(settings.Proxies) >= 1 {
+		rand.Seed(time.Now().Unix())
+		ridx := rand.Intn(len(settings.Proxies))
+		proxyuri := fmt.Sprintf("socks5://%s:%d", settings.Proxies[ridx].Host, settings.Proxies[ridx].Port)
+		proxy, err := url.Parse(proxyuri)
+		if err != nil {
+			logFatal.Fatal("Error: ", err)
+		}
+		tr.Proxy = http.ProxyURL(proxy)
+	}
 
 	return client
 }

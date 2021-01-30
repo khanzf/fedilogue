@@ -26,6 +26,11 @@ func main() {
 	runninginstances = make(map[string]RunningInstance)
 
 	getSettings()
+	if len(settings.Proxies) > 0 {
+		for i := 0; i < len(settings.Proxies); i++ {
+			logInfo.Printf("Using proxy: %s:%d", settings.Proxies[i].Host, settings.Proxies[i].Port)
+		}
+	}
 	go startpprof()
 
 	pool = getDbPool()
