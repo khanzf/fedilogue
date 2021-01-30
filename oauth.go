@@ -40,6 +40,7 @@ func register_client(endpoint string, o *RunningInstance) error {
 		logErr.Print("Unable to connect to "+api_base_apps+" ", err)
 		return err
 	}
+	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
@@ -48,7 +49,6 @@ func register_client(endpoint string, o *RunningInstance) error {
 		o.client_secret = ""
 		return err
 	}
-	defer resp.Body.Close()
 
 	bodymap := make(map[string]string)
 	err = json.Unmarshal(body, &bodymap)
@@ -149,6 +149,7 @@ func oauth_login(endpoint string, o *RunningInstance, username string, password 
 		logErr.Print("Cannot connect to "+endpoint+": ", err)
 		return OAuth{}, err
 	}
+	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
@@ -188,6 +189,7 @@ func oauth_refresh(endpoint string, client_id string, client_secret string, refr
 		logErr.Print("Unable to connect to "+endpoint+": ", err)
 		return OAuth{}, err
 	}
+	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {

@@ -148,6 +148,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 		}
 
 		err = json.NewDecoder(resp.Body).Decode(&newposts)
+		resp.Body.Close() // Release as soon as done
 		if err != nil {
 			if parsing_error > 5 {
 				m.Status = BAD_RESPONSE
@@ -160,7 +161,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			parsing_error = parsing_error + 1
 			time.Sleep(time.Second * 30)
 		}
-		resp.Body.Close() // Release as soon as done
+//		resp.Body.Close() // Release as soon as done
 
 		m.Status = RUNNING
 		ri_mutex.Lock()

@@ -35,7 +35,7 @@ func startctl() {
 }
 
 func handleClient(commandClient net.Conn) {
-
+	defer commandClient.Close()
 	sizebyte := make([]byte, 4)
 	var commandmap CommandMap
 	var responseback ResponseBack
@@ -112,5 +112,4 @@ func handleClient(commandClient net.Conn) {
 	if err != nil {
 		logFatal.Fatal("Error on write:", err)
 	}
-	commandClient.Close()
 }
