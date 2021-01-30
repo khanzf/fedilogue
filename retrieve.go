@@ -70,25 +70,6 @@ type PostJson struct {
 	instance string
 }
 
-/*
-func GetHTTPSession(endpoint string) RunningInstance {
-	ri_mutex.Lock()
-	o, exist := runninginstances[endpoint]
-	ri_mutex.Unlock()
-	if exist == false {
-		o := RunningInstance{}
-		new_client := http.Client{}
-		o.client = new_client
-		o.Status = KEEPALIVE
-		ri_mutex.Lock()
-		runninginstances[endpoint] = o
-		ri_mutex.Unlock()
-	}
-
-	return o
-}
-*/
-
 func check_post(uri string) (PostJson, error) {
 	var postjson PostJson
 	for _, banned := range settings.Banned {
@@ -215,7 +196,6 @@ func check_user(uri string) (UserJson, error) {
 	err = json.NewDecoder(resp.Body).Decode(&userjson)
 	if err != nil {
 		// Going forward, this might need to be double-checked, but for now just die
-//		log.Fatal("Retrieval error 2: ", err)
 		tries = tries + 1
 		return userjson, err
 	}

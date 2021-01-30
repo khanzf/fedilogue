@@ -6,21 +6,11 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"net"
+//	"net"
 )
 
 func StreamMastodon(endpoint string, o *RunningInstance) {
-	tr := &http.Transport{
-		MaxIdleConns: 10,
-		IdleConnTimeout: 7200 * time.Second,
-		DialContext: (&net.Dialer{
-			Timeout:   30 * time.Second,
-			KeepAlive: 30 * time.Second,
-			DualStack: true,
-		}).DialContext,
-	}
-
-	stream_client := http.Client{Transport: tr}
+	stream_client := BuildClient(endpoint)
 
 	var oauthData OAuth
 	var retry bool

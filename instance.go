@@ -26,23 +26,27 @@ func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 	return resp, err
 }
 
+func BuildClient(endpoint string) http.Client {
+	tr := &http.Transport{
+		MaxIdleConns: 10,
+		IdleConnTimeout: 3600 * time.Second,
+		DialContext: (&net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 30 * time.Second,
+			DualStack: true,
+		}).DialContext,
+	}
+	client := http.Client{Transport: tr}
+
+	return client
+}
+
 func GetRunner(endpoint string) (RunningInstance, bool) {
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
 	if exists == false {
 		o := RunningInstance{}
-
-		tr := &http.Transport{
-			MaxIdleConns: 10,
-			IdleConnTimeout: 7200 * time.Second,
-			DialContext: (&net.Dialer{
-				Timeout:   30 * time.Second,
-				KeepAlive: 30 * time.Second,
-				DualStack: true,
-			}).DialContext,
-		}
-
-		o.client = http.Client{Transport: tr}
+		o.client = BuildClient(endpoint)
 		o.Status = KEEPALIVE
 		runninginstances[endpoint] = o
 	}
@@ -147,14 +151,15 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		if newinstance == callerEndpoint {
 			return
 		}
+
 		ri_mutex.Lock()
 		o, exists := runninginstances[newinstance]
 		if exists == false || o.Status == KEEPALIVE {
 			m := RunningInstance{}
+			m.client = BuildClient(newinstance)
 			runninginstances[newinstance] = m
 			go StartInstance(newinstance)
 		}
-
 		ri_mutex.Unlock()
 	}
 }
