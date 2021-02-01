@@ -43,13 +43,10 @@ func main() {
 
 	for _, endpoint := range settings.Autostart {
 		logInfo.Print("Autostarting " + endpoint)
-		ri_mutex.Lock()
-		_, exists := runninginstances[endpoint]
+		_, exists := GetRunner(endpoint)
 		if exists == false {
-			runninginstances[endpoint] = RunningInstance{}
 			go StartInstance(endpoint)
 		}
-		ri_mutex.Unlock()
 	}
 
 	go startctl()

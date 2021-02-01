@@ -60,6 +60,7 @@ type RunningInstance struct {
 	client        http.Client
 	client_id     string
 	client_secret string
+	recenturis    *Fifo
 }
 
 type NodeInfoSoftware struct {

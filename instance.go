@@ -58,10 +58,12 @@ func BuildClient(endpoint string) http.Client {
 func GetRunner(endpoint string) (RunningInstance, bool) {
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
+
 	if exists == false {
-		o := RunningInstance{}
+		o = RunningInstance{}
 		o.client = BuildClient(endpoint)
 		o.Status = KEEPALIVE
+		o.recenturis = newfifo(5)
 		runninginstances[endpoint] = o
 	}
 	ri_mutex.Unlock()
@@ -166,11 +168,13 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 			return
 		}
 
+		// Going forward, this might be merged into GetRunner
 		ri_mutex.Lock()
 		o, exists := runninginstances[newinstance]
 		if exists == false || o.Status == KEEPALIVE {
 			m := RunningInstance{}
 			m.client = BuildClient(newinstance)
+			m.recenturis = newfifo(5)
 			runninginstances[newinstance] = m
 			go StartInstance(newinstance)
 		}

@@ -72,10 +72,26 @@ type PostJson struct {
 
 func check_post(uri string) (PostJson, error) {
 	var postjson PostJson
+
+	// Ignore banned
 	for _, banned := range settings.Banned {
 		if strings.Index(uri, "https://"+banned+"/") == 0 {
 			return postjson, errors.New("Banned instance")
 		}
+	}
+
+	// Ignore invalid URIs
+	endslash := strings.Index(uri[8:], "/")
+	if endslash == -1 {
+		return postjson, errors.New("Invalid URI " + uri)
+	}
+	postjson.instance = uri[8 : endslash+8]
+
+	o, _ := GetRunner(postjson.instance)
+
+	// Check if there were any recent requests on this
+	if o.recenturis.Add(uri) != -1 {
+			return postjson, errors.New("Recently requested within local cache")
 	}
 
 	selectRet := pool.QueryRow(context.Background(), "SELECT id, inReplyTo, published, summary, content, normalized, attributedto, posthash, received_at FROM posts WHERE id = $1", uri)
@@ -84,13 +100,6 @@ func check_post(uri string) (PostJson, error) {
 		return postjson, nil
 	}
 
-	endslash := strings.Index(uri[8:], "/")
-	if endslash == -1 {
-		return postjson, errors.New("Invalid URI " + uri)
-	}
-	postjson.instance = uri[8 : endslash+8]
-
-	o, _ := GetRunner(postjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Set("User-Agent", "Tusky")
 	req.Header.Add("Accept", "application/ld+json")
