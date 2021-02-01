@@ -6,7 +6,6 @@ import (
 	"errors"
 	"html"
 	"io/ioutil"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -21,7 +20,6 @@ var re *regexp.Regexp
 var matchurl *regexp.Regexp
 
 type ImageType struct {
-	//	Type	string `json:"type"`
 	Url string `json:"url"`
 }
 
@@ -93,8 +91,10 @@ func check_activity(uri string) (PostJson, error) {
 			return activityjson, errors.New("Recently requested within local cache")
 	}
 
-	selectRet := pool.QueryRow(context.Background(), "SELECT id, inReplyTo, published, summary, content, normalized, attributedto, received_at FROM activities WHERE id = $1", uri)
-	err := selectRet.Scan(&activityjson.ID, &activityjson.InReplyTo, &activityjson.Published, &activityjson.Summary, &activityjson.Content, &activityjson.normalized, &activityjson.AttributedTo, &activityjson.receivedAt)
+	var jsondocument string
+
+	selectRet := pool.QueryRow(context.Background(), "SELECT document, normalized FROM activities WHERE document->'id' = $1", uri)
+	err := selectRet.Scan(&activityjson.ID, &jsondocument, &activityjson.normalized)
 	if err == nil {
 		return activityjson, nil
 	}
@@ -114,6 +114,8 @@ func check_activity(uri string) (PostJson, error) {
 	}
 	resp.Body.Close()
 
+	jsondocument = string(body)
+
 	err = json.Unmarshal(body, &activityjson)
 	if err != nil {
 		return activityjson, err
@@ -127,7 +129,6 @@ func check_activity(uri string) (PostJson, error) {
 
 	// If AttributedTo is blank, this is likely an authentication failure
 	// For now, skip it...
-
 	if activityjson.AttributedTo == "" {
 		return activityjson, errors.New("Invalid AttributedTo value on " + uri)
 	}
@@ -142,7 +143,7 @@ func check_activity(uri string) (PostJson, error) {
 	activityjson.normalized = matchurl.ReplaceAllString(activityjson.normalized, "")
 	activityjson.normalized = spaceReg.ReplaceAllString(activityjson.normalized, " ")
 
-	_, err = pool.Exec(context.Background(), "INSERT INTO activities (id, inreplyto, published, summary, content, normalized, attributedto, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8)", activityjson.ID, activityjson.InReplyTo, activityjson.Published, activityjson.Summary, activityjson.Content, activityjson.normalized, activityjson.AttributedTo, activityjson.instance)
+	_, err = pool.Exec(context.Background(), "INSERT INTO activities (document, normalized, instance) VALUES($1, $2, $3)", jsondocument, activityjson.normalized, activityjson.instance)
 	if err != nil {
 		logDebug.Print(err)
 		return activityjson, err
@@ -169,8 +170,9 @@ func check_actor(uri string) (ActorJson, error) {
 		}
 	}
 
-	selectRet := pool.QueryRow(context.Background(), "SELECT id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance FROM actors WHERE id = $1", uri)
-	err := selectRet.Scan(&actorjson.ID, &actorjson.Type, &actorjson.Inbox, &actorjson.Outbox, &actorjson.Followers, &actorjson.Following, &actorjson.Url, &actorjson.PreferredUsername, &actorjson.Name, &actorjson.Summary, &actorjson.Icon.Url, &actorjson.Image.Url, &actorjson.PublicKey.PublicKeyPem, &actorjson.instance)
+	var jsondocument string
+	selectRet := pool.QueryRow(context.Background(), "SELECT document, instance FROM actors WHERE document->'id' = $1", uri)
+	err := selectRet.Scan(&actorjson.ID, &jsondocument, &actorjson.instance)
 	if err == nil {
 		return actorjson, nil
 	}
@@ -180,6 +182,7 @@ func check_actor(uri string) (ActorJson, error) {
 	}
 	actorjson.instance = uri[8 : endslash+8]
 
+logDebug.Print("CHECK: " + uri)
 	o, _ := GetRunner(actorjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Set("User-Agent", "Tusky")
@@ -202,19 +205,23 @@ func check_actor(uri string) (ActorJson, error) {
 		break
 	}
 
-	err = json.NewDecoder(resp.Body).Decode(&actorjson)
+	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
-		// Going forward, this might need to be double-checked, but for now just die
-		tries = tries + 1
+		return actorjson, errors.New("Read error on " + uri)
+	}
+	resp.Body.Close()
+
+	jsondocument = string(body)
+	//logDebug.Print(string(jsondocument))
+
+	err = json.Unmarshal(body, &actorjson)
+	if err != nil {
 		return actorjson, err
 	}
 
-	io.Copy(ioutil.Discard, resp.Body)
-
-	resp.Body.Close()
-
-	_, err = pool.Exec(context.Background(), "INSERT INTO actors (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", actorjson.ID, actorjson.Type, actorjson.Inbox, actorjson.Outbox, actorjson.Followers, actorjson.Following, actorjson.Url, actorjson.PreferredUsername, actorjson.Name, actorjson.Summary, actorjson.Icon.Url, actorjson.Image.Url, actorjson.PublicKey.PublicKeyPem, actorjson.instance)
+	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance) VALUES($1, $2)", jsondocument, actorjson.instance)
 	if err != nil {
+		logDebug.Print(err)
 		return actorjson, err
 	}
 
