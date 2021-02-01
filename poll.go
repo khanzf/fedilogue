@@ -47,7 +47,7 @@ type PostInfo struct {
 }
 
 func PollMastodonPleroma(endpoint string, o *RunningInstance) {
-	newposts := make([]ReportPost, 0)
+	newactivities := make([]ReportActivity, 0)
 
 	min_id := ""
 
@@ -147,7 +147,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			return
 		}
 
-		err = json.NewDecoder(resp.Body).Decode(&newposts)
+		err = json.NewDecoder(resp.Body).Decode(&newactivities)
 		resp.Body.Close() // Release as soon as done
 		if err != nil {
 			if parsing_error > 5 {
@@ -168,15 +168,15 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()
 
-		for _, newpost := range newposts {
-			go check_post(newpost.Uri)
-			matchset := re.FindStringSubmatch(newpost.Uri)
+		for _, newactivity := range newactivities {
+			go check_activity(newactivity.Uri)
+			matchset := re.FindStringSubmatch(newactivity.Uri)
 			if matchset != nil {
 				newinstance := matchset[1]
 
 				// Check min_id
-				if newpost.Id > min_id {
-					min_id = newpost.Id
+				if newactivity.Id > min_id {
+					min_id = newactivity.Id
 				}
 
 				go CheckInstance(newinstance, endpoint)

@@ -120,7 +120,7 @@ func inboxHandler() http.HandlerFunc {
 				return
 			}
 
-			go check_post(createobject.ID)
+			go check_activity(createobject.ID)
 			slashend := strings.Index(createobject.ID[8:], "/")
 			newinstance := createobject.ID[8 : 8+slashend]
 			log.Print("The at sign is: ", newinstance)
@@ -184,35 +184,35 @@ func usersFedilogue(w http.ResponseWriter, r *http.Request) {
 	endpoints := map[string]string{"oauthAuthorizationEndpoint": "https://" + host + "/oauth/authorize", "oauthRegistrationEndpoint": "https://" + host + "/api/v1/apps", "oauthTokenEndpoint": "https://" + host + "/oauth/token", "sharedInbox": "https://" + host + "/inbox", "uploadMedia": "https://" + host + "/api/ap/upload_media"}
 
 	context := []interface{}{"https://www.w3.org/ns/activitystreams", "https://" + host + "/schemas/litepub-0.1.jsonld", contextlist}
-	userjsonmap := make(map[string]interface{})
-	userjsonmap["@context"] = context
-	userjsonmap["attachment"] = attachment
-	userjsonmap["capabilities"] = capabilities
-	userjsonmap["discoverable"] = false
-	userjsonmap["endpoints"] = endpoints
-	userjsonmap["followers"] = "https://" + host + "/users/fedilogue/followers"
-	userjsonmap["following"] = "https://" + host + "/users/fedilogue/following"
-	userjsonmap["id"] = "https://" + host + "/users/fedilogue"
-	userjsonmap["inbox"] = "https://" + host + "/users/fedilogue/inbox"
-	userjsonmap["manuallyApprovesFollowers"] = false
-	userjsonmap["name"] = "Fedilogue Mass Follower"
-	userjsonmap["outbox"] = "https://" + host + "/users/fedilogue/outbox"
-	userjsonmap["preferredUsername"] = "fedilogue"
-	userjsonmap["publicKey"] = publicKey
-	userjsonmap["summary"] = ""
-	userjsonmap["tag"] = tag
-	userjsonmap["type"] = "Person"
-	userjsonmap["uri"] = "https://" + host + "/users/fedilogue"
+	actorjsonmap := make(map[string]interface{})
+	actorjsonmap["@context"] = context
+	actorjsonmap["attachment"] = attachment
+	actorjsonmap["capabilities"] = capabilities
+	actorjsonmap["discoverable"] = false
+	actorjsonmap["endpoints"] = endpoints
+	actorjsonmap["followers"] = "https://" + host + "/users/fedilogue/followers"
+	actorjsonmap["following"] = "https://" + host + "/users/fedilogue/following"
+	actorjsonmap["id"] = "https://" + host + "/users/fedilogue"
+	actorjsonmap["inbox"] = "https://" + host + "/users/fedilogue/inbox"
+	actorjsonmap["manuallyApprovesFollowers"] = false
+	actorjsonmap["name"] = "Fedilogue Mass Follower"
+	actorjsonmap["outbox"] = "https://" + host + "/users/fedilogue/outbox"
+	actorjsonmap["preferredUsername"] = "fedilogue"
+	actorjsonmap["publicKey"] = publicKey
+	actorjsonmap["summary"] = ""
+	actorjsonmap["tag"] = tag
+	actorjsonmap["type"] = "Person"
+	actorjsonmap["uri"] = "https://" + host + "/users/fedilogue"
 
-	userjsonbin, err := json.Marshal(userjsonmap)
+	actorjsonbin, err := json.Marshal(actorjsonmap)
 	if err != nil {
 		fmt.Println(err.Error())
 		return
 	}
 
-	userjsonstr := string(userjsonbin)
+	actorjsonstr := string(actorjsonbin)
 	w.Header().Set("Content-Type", "application/activity+json; charset=utf-8")
-	fmt.Fprintf(w, userjsonstr)
+	fmt.Fprintf(w, actorjsonstr)
 }
 
 func errorHandler(w http.ResponseWriter, r *http.Request) {

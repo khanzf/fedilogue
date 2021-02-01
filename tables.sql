@@ -1,8 +1,8 @@
-DROP TABLE IF EXISTS instances;
-DROP TABLE IF EXISTS posts;
-DROP TABLE IF EXISTS accounts;
+DROP TABLE IF EXISTS activities CASCADE;
+DROP TABLE IF EXISTS actors CASCADE;
+DROP TABLE IF EXISTS instances CASCADE;
 
-CREATE TABLE accounts (
+CREATE TABLE actors (
     actor_type VARCHAR(1000) NOT NULL,
     id VARCHAR(2083) NOT NULL PRIMARY KEY UNIQUE,
     inbox VARCHAR(2083) NOT NULL,
@@ -20,15 +20,14 @@ CREATE TABLE accounts (
     instance VARCHAR(1000) NOT NULL
 );
 
-CREATE TABLE posts (
+CREATE TABLE activities (
     id VARCHAR(2083) NOT NULL PRIMARY KEY UNIQUE,
     inreplyto VARCHAR(2083),
     published TIMESTAMP with time zone NOT NULL,
     summary TEXT,
     content TEXT,
     normalized TEXT,
-    attributedto VARCHAR(2083) REFERENCES accounts,
-    posthash bytea,
+    attributedto VARCHAR(2083) REFERENCES actors,
     received_at TIMESTAMP with time zone DEFAULT now(),
     instance VARCHAR(1000) NOT NULL
 );
@@ -41,3 +40,7 @@ CREATE TABLE instances (
     password VARCHAR(32),
     software VARCHAR(50)
 );
+
+ALTER TABLE activities ADD COLUMN normalized_idx tsvector;
+UPDATE activities SET normalized_idx = to_tsvector('english', normalized);
+CREATE INDEX ON activities USING gin(normalized_idx);

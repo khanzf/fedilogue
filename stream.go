@@ -74,7 +74,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 		for s.Scan() {
 			line := s.Text()
 			token := strings.SplitN(line, ":", 2)
-			var newpost ReportPost
+			var newactivity ReportActivity
 			if len(token) != 2 {
 				continue
 			}
@@ -87,7 +87,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 				switch name {
 				case "update":
 					jsondata := token[1][1:]
-					err := json.Unmarshal([]byte(jsondata), &newpost)
+					err := json.Unmarshal([]byte(jsondata), &newactivity)
 					if err != nil {
 						logDebug.Print("Unable to parse data from "+endpoint+", but still connected.")
 						continue
@@ -100,9 +100,9 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 				continue
 			}
 
-			go check_post(newpost.Uri)
+			go check_activity(newactivity.Uri)
 
-			matchset := re.FindStringSubmatch(newpost.Uri)
+			matchset := re.FindStringSubmatch(newactivity.Uri)
 			if matchset != nil {
 				newinstance := matchset[1]
 				go CheckInstance(newinstance, endpoint)

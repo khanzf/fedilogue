@@ -29,7 +29,7 @@ type PublicKeyType struct {
 	PublicKeyPem string `json:"publicKeyPem"`
 }
 
-type UserJson struct {
+type ActorJson struct {
 	ID                string        `json:"id"`
 	Type              string        `json:"type"`
 	Inbox             string        `json:"inbox"`
@@ -52,7 +52,6 @@ type PostJson struct {
 	InReplyTo string `json:"inReplyTo"`
 
 	normalized string
-	posthash   []byte
 	receivedAt time.Time `json:"created_at"`
 
 	Content      string    `json:"content"`
@@ -70,34 +69,34 @@ type PostJson struct {
 	instance string
 }
 
-func check_post(uri string) (PostJson, error) {
-	var postjson PostJson
+func check_activity(uri string) (PostJson, error) {
+	var activityjson PostJson
 
 	// Ignore banned
 	for _, banned := range settings.Banned {
 		if strings.Index(uri, "https://"+banned+"/") == 0 {
-			return postjson, errors.New("Banned instance")
+			return activityjson, errors.New("Banned instance")
 		}
 	}
 
 	// Ignore invalid URIs
 	endslash := strings.Index(uri[8:], "/")
 	if endslash == -1 {
-		return postjson, errors.New("Invalid URI " + uri)
+		return activityjson, errors.New("Invalid URI " + uri)
 	}
-	postjson.instance = uri[8 : endslash+8]
+	activityjson.instance = uri[8 : endslash+8]
 
-	o, _ := GetRunner(postjson.instance)
+	o, _ := GetRunner(activityjson.instance)
 
 	// Check if there were any recent requests on this
 	if o.recenturis.Add(uri) != -1 {
-			return postjson, errors.New("Recently requested within local cache")
+			return activityjson, errors.New("Recently requested within local cache")
 	}
 
-	selectRet := pool.QueryRow(context.Background(), "SELECT id, inReplyTo, published, summary, content, normalized, attributedto, posthash, received_at FROM posts WHERE id = $1", uri)
-	err := selectRet.Scan(&postjson.ID, &postjson.InReplyTo, &postjson.Published, &postjson.Summary, &postjson.Content, &postjson.normalized, &postjson.AttributedTo, &postjson.posthash, &postjson.receivedAt)
+	selectRet := pool.QueryRow(context.Background(), "SELECT id, inReplyTo, published, summary, content, normalized, attributedto, received_at FROM activities WHERE id = $1", uri)
+	err := selectRet.Scan(&activityjson.ID, &activityjson.InReplyTo, &activityjson.Published, &activityjson.Summary, &activityjson.Content, &activityjson.normalized, &activityjson.AttributedTo, &activityjson.receivedAt)
 	if err == nil {
-		return postjson, nil
+		return activityjson, nil
 	}
 
 	req, _ := http.NewRequest("GET", uri, nil)
@@ -106,81 +105,82 @@ func check_post(uri string) (PostJson, error) {
 
 	resp, err := DoTries(&o, req)
 	if err != nil {
-		return postjson, errors.New("Connection error to " + uri)
+		return activityjson, errors.New("Connection error to " + uri)
 	}
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
-		return postjson, errors.New("Read error on " + uri)
+		return activityjson, errors.New("Read error on " + uri)
 	}
 	resp.Body.Close()
 
-	err = json.Unmarshal(body, &postjson)
+	err = json.Unmarshal(body, &activityjson)
 	if err != nil {
-		return postjson, err
+		return activityjson, err
 	}
 
-	if postjson.InReplyTo != "" && postjson.InReplyTo != uri {
-		if postjson.InReplyTo != uri {
-			go check_post(postjson.InReplyTo)
+	if activityjson.InReplyTo != "" && activityjson.InReplyTo != uri {
+		if activityjson.InReplyTo != uri {
+			go check_actor(activityjson.InReplyTo)
 		}
 	}
 
 	// If AttributedTo is blank, this is likely an authentication failure
 	// For now, skip it...
 
-	if postjson.AttributedTo == "" {
-		return postjson, errors.New("Invalid AttributedTo value on " + uri)
+	if activityjson.AttributedTo == "" {
+		return activityjson, errors.New("Invalid AttributedTo value on " + uri)
 	}
 
-	_, err = check_user(postjson.AttributedTo) // This must be done BEFORE the `INSERT INTO posts` below
+	_, err = check_actor(activityjson.AttributedTo) // This must be done BEFORE the `INSERT INTO activities'` below
 	if err != nil {
-		return postjson, err
+		return activityjson, err
 	}
 
-	postjson.normalized = removeHTMLReg.ReplaceAllString(postjson.Content, " ")
-	postjson.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(postjson.normalized)))
-	postjson.normalized = matchurl.ReplaceAllString(postjson.normalized, "")
-	postjson.normalized = spaceReg.ReplaceAllString(postjson.normalized, " ")
+	activityjson.normalized = removeHTMLReg.ReplaceAllString(activityjson.Content, " ")
+	activityjson.normalized = html.UnescapeString(strings.ToLower(p.Sanitize(activityjson.normalized)))
+	activityjson.normalized = matchurl.ReplaceAllString(activityjson.normalized, "")
+	activityjson.normalized = spaceReg.ReplaceAllString(activityjson.normalized, " ")
 
-	_, err = pool.Exec(context.Background(), "INSERT INTO posts (id, inreplyto, published, summary, content, normalized, attributedto, posthash, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)", postjson.ID, postjson.InReplyTo, postjson.Published, postjson.Summary, postjson.Content, postjson.normalized, postjson.AttributedTo, postjson.posthash, postjson.instance)
+	_, err = pool.Exec(context.Background(), "INSERT INTO activities (id, inreplyto, published, summary, content, normalized, attributedto, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8)", activityjson.ID, activityjson.InReplyTo, activityjson.Published, activityjson.Summary, activityjson.Content, activityjson.normalized, activityjson.AttributedTo, activityjson.instance)
 	if err != nil {
-		return postjson, err
+		logDebug.Print(err)
+		return activityjson, err
 	}
 
-	for _, to := range postjson.To {
+	for _, to := range activityjson.To {
 		if to != "https://www.w3.org/ns/activitystreams#Public" && to != "" {
 			if strings.HasSuffix(to, "/followers") == true {
 				// This check is very much a bad solution, may consider removing the entire for-loop
 				continue
 			}
-			go check_user(to)
+			go check_actor(to)
 		}
 	}
 
-	return postjson, nil
+	return activityjson, nil
 }
 
-func check_user(uri string) (UserJson, error) {
-	var userjson UserJson
+func check_actor(uri string) (ActorJson, error) {
+	var actorjson ActorJson
 	for _, banned := range settings.Banned {
 		if strings.Index(uri, "https://"+banned+"/") == 0 {
-			return userjson, errors.New("Banned instance")
+			return actorjson, errors.New("Banned instance")
 		}
 	}
 
-	selectRet := pool.QueryRow(context.Background(), "SELECT id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance FROM accounts WHERE id = $1", uri)
-	err := selectRet.Scan(&userjson.ID, &userjson.Type, &userjson.Inbox, &userjson.Outbox, &userjson.Followers, &userjson.Following, &userjson.Url, &userjson.PreferredUsername, &userjson.Name, &userjson.Summary, &userjson.Icon.Url, &userjson.Image.Url, &userjson.PublicKey.PublicKeyPem, &userjson.instance)
+	selectRet := pool.QueryRow(context.Background(), "SELECT id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance FROM actors WHERE id = $1", uri)
+	err := selectRet.Scan(&actorjson.ID, &actorjson.Type, &actorjson.Inbox, &actorjson.Outbox, &actorjson.Followers, &actorjson.Following, &actorjson.Url, &actorjson.PreferredUsername, &actorjson.Name, &actorjson.Summary, &actorjson.Icon.Url, &actorjson.Image.Url, &actorjson.PublicKey.PublicKeyPem, &actorjson.instance)
 	if err == nil {
-		return userjson, nil
+		return actorjson, nil
 	}
 	endslash := strings.Index(uri[8:], "/")
 	if endslash == -1 {
-		return userjson, errors.New("Invalid user: " + uri)
+		return actorjson, errors.New("Invalid user: " + uri)
 	}
-	userjson.instance = uri[8 : endslash+8]
+	actorjson.instance = uri[8 : endslash+8]
 
-	o, _ := GetRunner(userjson.instance)
+	o, _ := GetRunner(actorjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Set("User-Agent", "Tusky")
 	req.Header.Add("Accept", "application/ld+json")
@@ -192,7 +192,7 @@ func check_user(uri string) (UserJson, error) {
 		if err != nil {
 			if tries > 10 {
 				logErr.Print("Unable to connect to "+uri+" attempt 10/10, giving up.")
-				return userjson, err
+				return actorjson, err
 			}
 			logWarn.Print("Unable to connect to "+uri+", attempt ",tries+1,"+/10 sleeping for 30 seconds.")
 			time.Sleep(time.Second * 30)
@@ -202,21 +202,21 @@ func check_user(uri string) (UserJson, error) {
 		break
 	}
 
-	err = json.NewDecoder(resp.Body).Decode(&userjson)
+	err = json.NewDecoder(resp.Body).Decode(&actorjson)
 	if err != nil {
 		// Going forward, this might need to be double-checked, but for now just die
 		tries = tries + 1
-		return userjson, err
+		return actorjson, err
 	}
 
 	io.Copy(ioutil.Discard, resp.Body)
 
 	resp.Body.Close()
 
-	_, err = pool.Exec(context.Background(), "INSERT INTO accounts (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", userjson.ID, userjson.Type, userjson.Inbox, userjson.Outbox, userjson.Followers, userjson.Following, userjson.Url, userjson.PreferredUsername, userjson.Name, userjson.Summary, userjson.Icon.Url, userjson.Image.Url, userjson.PublicKey.PublicKeyPem, userjson.instance)
+	_, err = pool.Exec(context.Background(), "INSERT INTO actors (id, actor_type, inbox, outbox, followers, following, url, preferredUsername, name, summary, icon, image, publicKey, instance) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", actorjson.ID, actorjson.Type, actorjson.Inbox, actorjson.Outbox, actorjson.Followers, actorjson.Following, actorjson.Url, actorjson.PreferredUsername, actorjson.Name, actorjson.Summary, actorjson.Icon.Url, actorjson.Image.Url, actorjson.PublicKey.PublicKeyPem, actorjson.instance)
 	if err != nil {
-		return userjson, err
+		return actorjson, err
 	}
 
-	return userjson, nil
+	return actorjson, nil
 }

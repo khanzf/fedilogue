@@ -27,7 +27,7 @@ type ObjectType struct {
 }
 
 // Parsing Unmarshal JSON type
-type ReportPost struct {
+type ReportActivity struct {
 
 	// Retrieved values
 	Id         string `json:"id"`
@@ -38,7 +38,6 @@ type ReportPost struct {
 
 	// Derived values
 	normalized string
-	posthash   []byte
 }
 
 type AccountType struct {
