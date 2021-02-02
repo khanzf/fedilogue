@@ -63,7 +63,8 @@ func GetRunner(endpoint string) (RunningInstance, bool) {
 		o = RunningInstance{}
 		o.client = BuildClient(endpoint)
 		o.Status = KEEPALIVE
-		o.recenturis = newfifo(5)
+		o.recentactivities = newUniqueFifo(10)
+		o.recentactors = newUniqueFifo(10)
 		runninginstances[endpoint] = o
 	}
 	ri_mutex.Unlock()
@@ -174,7 +175,8 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		if exists == false || o.Status == KEEPALIVE {
 			m := RunningInstance{}
 			m.client = BuildClient(newinstance)
-			m.recenturis = newfifo(5)
+			m.recentactivities = newUniqueFifo(10)
+			m.recentactors = newUniqueFifo(10)
 			runninginstances[newinstance] = m
 			go StartInstance(newinstance)
 		}

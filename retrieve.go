@@ -28,7 +28,8 @@ type PublicKeyType struct {
 }
 
 type ActorJson struct {
-	ID                string        `json:"id"`
+	id                int
+	uri               string        `json:"id"`
 	Type              string        `json:"type"`
 	Inbox             string        `json:"inbox"`
 	Outbox            string        `json:"outbox"`
@@ -46,7 +47,8 @@ type ActorJson struct {
 }
 
 type PostJson struct {
-	ID        string `json:"id"`
+	id            int
+	uri       string `json:"id"`
 	InReplyTo string `json:"inReplyTo"`
 
 	normalized string
@@ -87,15 +89,20 @@ func check_activity(uri string) (PostJson, error) {
 	o, _ := GetRunner(activityjson.instance)
 
 	// Check if there were any recent requests on this
-	if o.recenturis.Add(uri) != -1 {
-			return activityjson, errors.New("Recently requested within local cache")
+	o.recentactivities.mu.Lock()
+	if o.recentactivities.Add(uri) == true {
+		o.recentactivities.mu.Unlock()
+		return activityjson, errors.New("Recently requested within local cache")
 	}
 
+	o.recentactivities.mu.Unlock()
 	var jsondocument string
+	jsonmap := make(map[string]interface{})
 
-	selectRet := pool.QueryRow(context.Background(), "SELECT document, normalized FROM activities WHERE document->'id' = $1", uri)
-	err := selectRet.Scan(&activityjson.ID, &jsondocument, &activityjson.normalized)
+	selectRet := pool.QueryRow(context.Background(), "SELECT id, document FROM activities WHERE document->>'id' = $1", uri)
+	err := selectRet.Scan(&activityjson.id, &jsonmap)
 	if err == nil {
+		/////////// BETTER RETURN VALUES!!!!!
 		return activityjson, nil
 	}
 
@@ -113,9 +120,7 @@ func check_activity(uri string) (PostJson, error) {
 		return activityjson, errors.New("Read error on " + uri)
 	}
 	resp.Body.Close()
-
 	jsondocument = string(body)
-
 	err = json.Unmarshal(body, &activityjson)
 	if err != nil {
 		return activityjson, err
@@ -123,7 +128,7 @@ func check_activity(uri string) (PostJson, error) {
 
 	if activityjson.InReplyTo != "" && activityjson.InReplyTo != uri {
 		if activityjson.InReplyTo != uri {
-			go check_actor(activityjson.InReplyTo)
+			go check_activity(activityjson.InReplyTo)
 		}
 	}
 
@@ -145,7 +150,7 @@ func check_activity(uri string) (PostJson, error) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO activities (document, normalized, instance) VALUES($1, $2, $3)", jsondocument, activityjson.normalized, activityjson.instance)
 	if err != nil {
-		logDebug.Print(err)
+		logWarn.Printf("Error inserting %s into `activities`: %s", uri, err)
 		return activityjson, err
 	}
 
@@ -164,26 +169,34 @@ func check_activity(uri string) (PostJson, error) {
 
 func check_actor(uri string) (ActorJson, error) {
 	var actorjson ActorJson
+	endslash := strings.Index(uri[8:], "/")
+	if endslash == -1 {
+		return actorjson, errors.New("Invalid user: " + uri)
+	}
+	actorjson.instance = uri[8 : endslash+8]
 	for _, banned := range settings.Banned {
 		if strings.Index(uri, "https://"+banned+"/") == 0 {
 			return actorjson, errors.New("Banned instance")
 		}
 	}
 
-	var jsondocument string
-	selectRet := pool.QueryRow(context.Background(), "SELECT document, instance FROM actors WHERE document->'id' = $1", uri)
-	err := selectRet.Scan(&actorjson.ID, &jsondocument, &actorjson.instance)
+	// Check if there were any recent requests on this
+	o, _ := GetRunner(actorjson.instance)
+	o.recentactors.mu.Lock()
+	if o.recentactors.Add(uri) == true {
+		o.recentactors.mu.Unlock()
+		return actorjson, errors.New("Recently requested actor within local cache")
+	}
+	o.recentactors.mu.Unlock()
+
+	jsonmap := make(map[string]interface{})
+	selectRet := pool.QueryRow(context.Background(), "SELECT id, document, instance FROM actors WHERE document->>'id' = $1", uri)
+	err := selectRet.Scan(&actorjson.id, &jsonmap, &actorjson.instance)
 	if err == nil {
+		///////// BETTER RETURN VALUES ////////
 		return actorjson, nil
 	}
-	endslash := strings.Index(uri[8:], "/")
-	if endslash == -1 {
-		return actorjson, errors.New("Invalid user: " + uri)
-	}
-	actorjson.instance = uri[8 : endslash+8]
 
-logDebug.Print("CHECK: " + uri)
-	o, _ := GetRunner(actorjson.instance)
 	req, _ := http.NewRequest("GET", uri, nil)
 	req.Header.Set("User-Agent", "Tusky")
 	req.Header.Add("Accept", "application/ld+json")
@@ -211,8 +224,7 @@ logDebug.Print("CHECK: " + uri)
 	}
 	resp.Body.Close()
 
-	jsondocument = string(body)
-	//logDebug.Print(string(jsondocument))
+	jsondocument := string(body)
 
 	err = json.Unmarshal(body, &actorjson)
 	if err != nil {
@@ -221,7 +233,7 @@ logDebug.Print("CHECK: " + uri)
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance) VALUES($1, $2)", jsondocument, actorjson.instance)
 	if err != nil {
-		logDebug.Print(err)
+		logWarn.Printf("Error inserting %s into `actors`: %s", uri, err)
 		return actorjson, err
 	}
 

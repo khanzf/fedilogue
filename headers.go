@@ -59,7 +59,8 @@ type RunningInstance struct {
 	client        http.Client
 	client_id     string
 	client_secret string
-	recenturis    *Fifo
+	recentactivities *UniqueFifo
+	recentactors *UniqueFifo
 }
 
 type NodeInfoSoftware struct {

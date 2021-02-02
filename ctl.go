@@ -76,7 +76,8 @@ func handleClient(commandClient net.Conn) {
 		} else {
 			responseback.Message = "Adding: " + commandmap.Endpoint
 			o := RunningInstance{}
-			o.recenturis = newfifo(5)
+			o.recentactivities = newUniqueFifo(10)
+			o.recentactors = newUniqueFifo(10)
 			o.client = BuildClient(commandmap.Endpoint)
 			runninginstances[commandmap.Endpoint] = o
 			go StartInstance(commandmap.Endpoint)
