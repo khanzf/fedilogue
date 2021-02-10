@@ -1,5 +1,5 @@
-fedilogue
-fedictl
+fedictl/fedictl
+fedilogue/fedilogue
 config.jsonc
 keys/*
 clients/*
