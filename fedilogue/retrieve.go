@@ -100,10 +100,10 @@ func check_activity(uri string) {
 
 	o.recentactivities.mu.Unlock()
 	var jsondocument string
-	jsonmap := make(map[string]interface{})
+//	jsonmap := make(map[string]interface{})
 
-	selectRet := pool.QueryRow(context.Background(), "SELECT id, document FROM activities WHERE document->>'id' = $1", uri)
-	err := selectRet.Scan(&activityjson.id, &jsonmap)
+	selectRet := pool.QueryRow(context.Background(), "SELECT FROM activities WHERE document->>'id' = $1", uri)
+	err := selectRet.Scan()
 	if err == nil {
 		/////////// BETTER RETURN VALUES!!!!!
 		//return activityjson, nil
@@ -198,9 +198,9 @@ func check_actor(uri string) {
 	}
 	o.recentactors.mu.Unlock()
 
-	jsonmap := make(map[string]interface{})
-	selectRet := pool.QueryRow(context.Background(), "SELECT id, document, instance FROM actors WHERE document->>'id' = $1", uri)
-	err := selectRet.Scan(&actorjson.id, &jsonmap, &actorjson.instance)
+//	jsonmap := make(map[string]interface{})
+	selectRet := pool.QueryRow(context.Background(), "SELECT FROM actors WHERE document->>'id' = $1", uri)
+	err := selectRet.Scan()
 	if err == nil {
 		///////// BETTER RETURN VALUES ////////
 //		return actorjson, nil

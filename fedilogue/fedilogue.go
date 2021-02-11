@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/jackc/pgx/pgxpool"
+	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/microcosm-cc/bluemonday"
 	"net/http"
 	_ "net/http/pprof"

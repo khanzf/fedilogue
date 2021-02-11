@@ -9,8 +9,6 @@ CREATE TABLE actors (
     instance VARCHAR(1000) NOT NULL
 );
 
-CREATE UNIQUE INDEX actors_uri ON actors ( (document->'id') );
-
 CREATE TABLE activities (
 	id SERIAL PRIMARY KEY,
 	document JSONB,
@@ -18,7 +16,6 @@ CREATE TABLE activities (
     instance VARCHAR(1000) NOT NULL
 );
 
-CREATE UNIQUE INDEX activities_uri ON activities ( (document->'id') );
 
 CREATE TABLE instances (
     endpoint VARCHAR(2083) NOT NULL PRIMARY KEY UNIQUE,
@@ -42,5 +39,5 @@ CREATE INDEX normalized_idx ON activities USING gin(normalized_tsvector);
 
 CREATE INDEX actors_id_idx ON actors (id);
 CREATE INDEX activities_id_idx ON activities (id);
-CREATE INDEX actors_uri_idx ON actors ( (document->'id') );
-CREATE INDEX activities_uri_idx ON activities ( (document->'id') );
+CREATE UNIQUE INDEX actors_uri_idx ON actors ( (document->>'id') );
+CREATE UNIQUE INDEX activities_uri_idx ON activities ( (document->>'id') );
