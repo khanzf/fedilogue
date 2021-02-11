@@ -155,7 +155,7 @@ func check_activity(uri string) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO activities (document, normalized, instance) VALUES($1, $2, $3)", jsondocument, activityjson.normalized, activityjson.instance)
 	if err != nil {
-		logWarn.Printf("Error inserting %s into `activities`: %s", uri, err)
+		logWarn("Error inserting %s into `activities`: "+ uri, err)
 		//return activityjson, err
 		return
 	}
@@ -217,11 +217,11 @@ func check_actor(uri string) {
 		resp, err = o.client.Do(req)
 		if err != nil {
 			if tries > 10 {
-				logErr.Print("Unable to connect to "+uri+" attempt 10/10, giving up.")
+				logErr("Unable to connect to "+uri+" attempt 10/10, giving up.")
 //				return actorjson, err
 				return
 			}
-			logWarn.Print("Unable to connect to "+uri+", attempt ",tries+1,"+/10 sleeping for 30 seconds.")
+			logWarn("Unable to connect to "+uri+", attempt ",tries+1,"+/10 sleeping for 30 seconds.")
 			time.Sleep(time.Second * 30)
 			tries = tries + 1
 			continue
@@ -246,7 +246,7 @@ func check_actor(uri string) {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance) VALUES($1, $2)", jsondocument, actorjson.instance)
 	if err != nil {
-		logWarn.Printf("Error inserting %s into `actors`: %s", uri, err)
+		logWarn("Error inserting %s into `actors`: "+uri, err)
 //		return actorjson, err
 		return
 	}

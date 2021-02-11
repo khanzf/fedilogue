@@ -31,12 +31,12 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 
 				err = get_client(endpoint, o)
 				if err != nil {
-					logWarn.Print("Unable to register client: ", err)
+					logWarn("Unable to register client: ", err)
 				}
 
 				oauthData, err = oauth_login(endpoint, o, extaccount.Username, extaccount.Password)
 				if err != nil {
-					logWarn.Print("Unable to login: ", err)
+					logWarn("Unable to login: ", err)
 					return
 				}
 
@@ -51,13 +51,13 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			resp, err = stream_client.Do(req)
 			if err != nil {
 				time.Sleep(time.Minute * 5)
-				logWarn.Print("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes, ", err)
+				logWarn("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes, ", err)
 				continue
 			}
 			break
 		}
 		if err != nil {
-			logErr.Print("Unable to stream " + api_timeline + ": ", err)
+			logErr("Unable to stream " + api_timeline + ": ", err)
 			return
 		}
 		defer resp.Body.Close()
@@ -89,7 +89,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 					jsondata := token[1][1:]
 					err := json.Unmarshal([]byte(jsondata), &newactivity)
 					if err != nil {
-						logDebug.Print("Unable to parse data from "+endpoint+", but still connected.")
+						logDebug("Unable to parse data from "+endpoint+", but still connected.")
 						continue
 					}
 					retry = true

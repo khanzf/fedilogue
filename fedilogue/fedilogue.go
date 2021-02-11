@@ -16,7 +16,7 @@ var ri_mutex = &sync.Mutex{}
 var pool *pgxpool.Pool
 
 func startpprof() {
-	logInfo.Print("Starting http/pprof on :7777")
+	logInfo("Starting http/pprof on :7777")
 	logFatal.Fatal(http.ListenAndServe("127.0.0.1:7777", nil))
 }
 
@@ -28,7 +28,7 @@ func main() {
 	getSettings()
 	if len(settings.Proxies) > 0 {
 		for i := 0; i < len(settings.Proxies); i++ {
-			logInfo.Printf("Using proxy: %s:%d", settings.Proxies[i].Host, settings.Proxies[i].Port)
+			logInfo("Using proxy: ", settings.Proxies[i].Host, ":", settings.Proxies[i].Port)
 		}
 	}
 	go startpprof()
@@ -42,7 +42,7 @@ func main() {
 	matchurl = regexp.MustCompile("http?s://[\\w\\-]+\\.[\\w\\-]+\\S*")
 
 	for _, endpoint := range settings.Autostart {
-		logInfo.Print("Autostarting " + endpoint)
+		logInfo("Autostarting " + endpoint)
 		_, exists := GetRunner(endpoint)
 		if exists == false {
 			go StartInstance(endpoint)

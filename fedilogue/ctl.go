@@ -8,7 +8,7 @@ import (
 )
 
 func startctl() {
-	logInfo.Print("Starting ctl listener on 127.0.0.1:5555")
+	logInfo("Starting ctl listener on 127.0.0.1:5555")
 	l, err := net.Listen("tcp", "127.0.0.1:5555")
 	if err != nil {
 		logFatal.Fatal("Unable to start listener:", err)
@@ -67,11 +67,11 @@ func handleClient(commandClient net.Conn) {
 	case "status":
 		responseback.Message = "Ok"
 	case "add":
-		logInfo.Print("Manually added instance: " + commandmap.Endpoint)
+		logInfo("Manually added instance: " + commandmap.Endpoint)
 		ri_mutex.Lock()
 		_, exists := runninginstances[commandmap.Endpoint]
 		if exists == true {
-			logInfo.Println("Already exists: " + commandmap.Endpoint)
+			logInfo("Already exists: " + commandmap.Endpoint)
 			responseback.Message = "Exists: " + commandmap.Endpoint
 		} else {
 			responseback.Message = "Adding: " + commandmap.Endpoint
@@ -96,7 +96,7 @@ func handleClient(commandClient net.Conn) {
 
 	responsebytes, err := json.Marshal(responseback)
 	if err != nil {
-		logErr.Fatal(err)
+		logFatal.Fatal(err)
 	}
 
 	n = len(responsebytes)

@@ -66,13 +66,13 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			o, _ := GetRunner(endpoint)
 			err = get_client(endpoint, &o)
 			if err != nil {
-				logErr.Print("Unable to register client for " + endpoint + ": ", err)
+				logErr("Unable to register client for " + endpoint + ": ", err)
 				return
 			}
 
 			oauthData, err = oauth_login(endpoint, &o, extaccount.Username, extaccount.Password)
 			if err != nil {
-				logErr.Print("Unable to login to " + endpoint + ": ", err)
+				logErr("Unable to login to " + endpoint + ": ", err)
 				return
 			}
 			last_refresh = time.Now().Unix()
@@ -97,7 +97,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			if time.Now().Unix() > last_refresh+oauthData.Expires_in {
 				oauthData, err = oauth_refresh(endpoint, client_id, client_secret, oauthData.Refresh_token)
 				if err != nil {
-					logWarn.Fatal("Unable to refresh oauth token for " + endpoint + ": ", err)
+					logWarn("Unable to refresh oauth token for " + endpoint + ": ", err)
 					return
 				}
 				last_refresh = time.Now().Unix()
@@ -112,12 +112,12 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			ri_mutex.Lock()
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
-			logWarn.Print("Giving up on " + endpoint + ": ", err.Error())
+			logWarn("Giving up on " + endpoint + ": ", err.Error())
 			return
 		}
 
 		if resp.StatusCode == TOOMANYREQUESTS { // Short Delay, 30 seconds
-			logWarn.Print("Delaying "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
+			logWarn("Delaying "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = resp.StatusCode
@@ -127,7 +127,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			time.Sleep(time.Second * 30)
 			continue
 		} else if resp.StatusCode == INTERNAL_ERROR { // Longer delay, 1 hour
-			logWarn.Print("Suspending " + endpoint + ", gave status ", resp.StatusCode, ", 1 hour delay")
+			logWarn("Suspending " + endpoint + ", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = 765
@@ -137,7 +137,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			time.Sleep(time.Second * 3600)
 			continue
 		} else if resp.StatusCode != 200 { // Crash
-			logErr.Print("Terminating " + endpoint + ", gave status ", resp.StatusCode)
+			logErr("Terminating " + endpoint + ", gave status ", resp.StatusCode)
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
 			m.Status = resp.StatusCode
@@ -155,7 +155,7 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 				ri_mutex.Lock()
 				runninginstances[endpoint] = m
 				ri_mutex.Unlock()
-				logErr.Print("Giving up on " + endpoint + " after 5 unmarshal errors.")
+				logErr("Giving up on " + endpoint + " after 5 unmarshal errors.")
 				return
 			}
 			parsing_error = parsing_error + 1

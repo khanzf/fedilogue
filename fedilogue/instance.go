@@ -20,7 +20,7 @@ func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 		resp, err = o.client.Do(req)
 		if err != nil {
 			// URL.Scheme, Host, Path Opaque
-			logWarn.Print("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes: ", err)
+			logWarn("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes: ", err)
 			time.Sleep(time.Minute * 5)
 			continue
 		}
@@ -115,7 +115,7 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 	o.LastRun = time.Now().Format(time.RFC3339)
 	if err != nil {
 		o.Status = UNSUPPORTED_INSTANCE
-		logWarn.Print("Unable to connect to " + endpoint + ", giving up")
+		logWarn("Unable to connect to " + endpoint + ", giving up")
 		return o
 	}
 	defer resp_index.Body.Close()
@@ -123,7 +123,7 @@ func GetNodeInfo(endpoint string, o RunningInstance) RunningInstance {
 	indexbin, err := ioutil.ReadAll(resp_index.Body)
 	if err != nil {
 		o.Status = UNSUPPORTED_INSTANCE
-		logWarn.Print("Unable to read index of " + endpoint + ", giving up")
+		logWarn("Unable to read index of " + endpoint + ", giving up")
 		return o
 	}
 	indexstr := string(indexbin)
@@ -153,14 +153,14 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		for attempt := 0; attempt > 5; attempt = attempt + 1 {
 			_, err = net.LookupHost(newinstance)
 			if err != nil {
-				logDebug.Print("Unable to resolve " + newinstance + " attempt ", attempt, "/5. Sleeping for 30 seconds")
+				logDebug("Unable to resolve " + newinstance + " attempt ", attempt, "/5. Sleeping for 30 seconds")
 				time.Sleep(time.Second * 30)
 				continue
 			}
 			break
 		}
 		if err != nil {
-			logWarn.Print("Unable to resolve ", newinstance, " after 5 attempts, giving up: ", err)
+			logWarn("Unable to resolve ", newinstance, " after 5 attempts, giving up: ", err)
 			return
 		}
 
@@ -197,16 +197,16 @@ func StartInstance(endpoint string) {
 	}
 
 	if o.Software == "pleroma" {
-		logInfo.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
+		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Poll"
 		UpdateRunner(endpoint, o)
 		PollMastodonPleroma(endpoint, &o)
 	} else if o.Software == "mastodon" {
-		logInfo.Print("Starting " + endpoint + " as " + o.Software + " " + o.Version)
+		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
 		StreamMastodon(endpoint, &o)
 	} else {
-		logWarn.Print("Unsupported endpoint " + endpoint)
+		logConn("Unsupported endpoint " + endpoint)
 	}
 }
