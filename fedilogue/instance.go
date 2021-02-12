@@ -192,10 +192,6 @@ func StartInstance(endpoint string) {
 	o = GetNodeInfo(endpoint, o)
 	UpdateRunner(endpoint, o)
 
-	if o.Software == "" {
-		return
-	}
-
 	if o.Software == "pleroma" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Poll"
@@ -207,6 +203,8 @@ func StartInstance(endpoint string) {
 		UpdateRunner(endpoint, o)
 		StreamMastodon(endpoint, &o)
 	} else {
+		o.Status = 605
+		UpdateRunner(endpoint, o)
 		logConn("Unsupported endpoint " + endpoint)
 	}
 }
