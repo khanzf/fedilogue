@@ -161,7 +161,6 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			parsing_error = parsing_error + 1
 			time.Sleep(time.Second * 30)
 		}
-//		resp.Body.Close() // Release as soon as done
 
 		m.Status = RUNNING
 		ri_mutex.Lock()
