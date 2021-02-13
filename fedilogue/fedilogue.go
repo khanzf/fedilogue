@@ -1,20 +1,18 @@
 package main
 
 import (
-	"github.com/jackc/pgx/v4/pgxpool"
-	"github.com/microcosm-cc/bluemonday"
 	"net/http"
 	_ "net/http/pprof"
 	"regexp"
 	"runtime"
 	"sync"
 	"time"
+	"github.com/microcosm-cc/bluemonday"
 )
 
 // Current instances
 var runninginstances map[string]RunningInstance
 var ri_mutex = &sync.Mutex{}
-var pool *pgxpool.Pool
 
 func startpprof() {
 	logInfo("Starting http/pprof on :7777")
