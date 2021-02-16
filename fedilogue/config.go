@@ -6,15 +6,6 @@ import (
 	"muzzammil.xyz/jsonc"
 )
 
-// Database - Database configuration used by config.go
-type Database struct {
-	Host     string `"json:host"`
-	Port     int    `"json:port"`
-	Username string `"json:username"`
-	Password string `"json:password"`
-	Workers  int    `"json:workers"`
-}
-
 // MassFollower - Mass follower configuration used by config.go
 type MassFollower struct {
 	Acct           string `"json:acct"`
@@ -49,7 +40,6 @@ type Settings struct {
 	Proxies          []Proxy        `"json:proxies"`
 	Externalaccounts []ExtAccount   `"json:externalaccounts"`
 	MassFollowers    []MassFollower `"json:massfollowers"`
-	Database         Database       `"json:database"`
 	LogLevel		int				`"json:loglevel"`
 }
 

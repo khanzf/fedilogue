@@ -80,15 +80,6 @@
 		}
 	],
 
-	// Requires a postgres database
-	"database": {
-		"host": "127.0.0.1",
-		"port": 5432,
-		"username": "fedilogue",
-		"password": "",
-		"workers": 4
-	},
-
 	/*
 		Log Level:
 		* 0 = No logs
