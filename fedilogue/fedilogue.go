@@ -28,6 +28,7 @@ func statusReport() {
 		mastodon := 0
 		pleroma := 0
 		other := 0
+		ri_mutex.Lock()
 		for _, o := range runninginstances {
 			if o.Status == 200 {
 				running = running + 1
@@ -45,6 +46,7 @@ func statusReport() {
 				other = other + 1
 			}
 		}
+		ri_mutex.Unlock()
 		logInfo("Running:",running," Keepalive:", keepalive, " Unsupported:", unsupported, " M:", mastodon, ",P:",pleroma,",O:",other)
 		time.Sleep(time.Second*60)
 	}

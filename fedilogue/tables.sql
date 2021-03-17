@@ -1,15 +1,11 @@
-DROP TABLE IF EXISTS activities CASCADE;
-DROP TABLE IF EXISTS actors CASCADE;
-DROP TABLE IF EXISTS instances CASCADE;
-
-CREATE TABLE actors (
+CREATE TABLE IF NOT EXISTS actors (
 	id SERIAL PRIMARY KEY,
 	document JSONB,
     identifiedat TIMESTAMP with time zone DEFAULT now(),
     instance VARCHAR(1000) NOT NULL
 );
 
-CREATE TABLE activities (
+CREATE TABLE IF NOT EXISTS activities (
 	id SERIAL PRIMARY KEY,
 	document JSONB,
     normalized TEXT,
@@ -18,7 +14,7 @@ CREATE TABLE activities (
 );
 
 
-CREATE TABLE instances (
+CREATE TABLE IF NOT EXISTS instances (
     endpoint VARCHAR(2083) NOT NULL PRIMARY KEY UNIQUE,
     autostart BOOLEAN,
     state VARCHAR(16),
@@ -35,14 +31,14 @@ ALTER TABLE activities
     GENERATED ALWAYS AS (to_tsvector('english', normalized)) STORED;
 
 
-CREATE UNIQUE INDEX actors_uri_idx ON actors ( (document->>'id') );
-CREATE UNIQUE INDEX activities_uri_idx ON activities ( (document->>'id') );
+CREATE UNIQUE INDEX IF NOT EXISTS  actors_uri_idx ON actors ( (document->>'id') );
+CREATE UNIQUE INDEX IF NOT EXISTS  activities_uri_idx ON activities ( (document->>'id') );
 
-CREATE INDEX activities_published_idx ON activities ( (document->>'published') );
-CREATE INDEX activities_identifiedat_idx ON activities (identifiedat);
+CREATE INDEX IF NOT EXISTS activities_published_idx ON activities ( (document->>'published') );
+CREATE INDEX IF NOT EXISTS activities_identifiedat_idx ON activities (identifiedat);
 
-CREATE INDEX normalized_idx ON activities USING gin(normalized_tsvector);
+CREATE INDEX IF NOT EXISTS normalized_idx ON activities USING gin(normalized_tsvector);
 
-CREATE INDEX actors_id_idx ON actors (id);
-CREATE INDEX activities_id_idx ON activities (id);
+CREATE INDEX IF NOT EXISTS actors_id_idx ON actors (id);
+CREATE INDEX IF NOT EXISTS activities_id_idx ON activities (id);
 
