@@ -7,7 +7,6 @@ import (
 	"log"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v4"
@@ -64,13 +63,6 @@ func gettrends() {
 
 func trending(w http.ResponseWriter, r *http.Request) {
 	enableCors(&w)
-
-	if strings.Contains(r.Header.Get("Accept"), "application/json") {
-		log.Print("Treat as an Json")
-	} else {
-		log.Println("Treat as HTML")
-	}
-
 	fmt.Fprintf(w, "%s", trendingexport)
 }
 
@@ -78,12 +70,6 @@ func search(w http.ResponseWriter, r *http.Request) {
 	enableCors(&w)
 	searchkeys, exists_search := r.URL.Query()["s"]
 	offsetkeys, exists_offset := r.URL.Query()["o"]
-
-	if strings.Contains(r.Header.Get("Accept"), "application/json") {
-		log.Print("Treat as an Json")
-	} else {
-		log.Println("Treat as HTML")
-	}
 
 	var err error
 	var rows pgx.Rows
@@ -164,8 +150,8 @@ func main() {
 
 	go gettrends()
 
-	http.HandleFunc("/search", search)
-	http.HandleFunc("/trending", trending)
+	http.HandleFunc("/api/v1/search", search)
+	http.HandleFunc("/api/v1/trending", trending)
 	log.Print("Starting HTTP inbox on port http://0.0.0.0:6431")
 	log.Fatal(http.ListenAndServe("0.0.0.0:6431", nil))
 }
