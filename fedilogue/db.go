@@ -10,7 +10,8 @@ var pool *pgxpool.Pool
 
 func getDbPool() *pgxpool.Pool {
 	// Setup Database
-	pool, err := pgxpool.Connect(context.Background(), os.Getenv("DATABASE_URL"))
+	dburl := os.Getenv("DATABASE_URL")
+	pool, err := pgxpool.Connect(context.Background(), dburl)
 	if err != nil {
 		logFatal.Fatal("Unable to connect to database:", err)
 	}
