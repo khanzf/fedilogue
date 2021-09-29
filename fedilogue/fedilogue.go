@@ -27,6 +27,10 @@ func statusReportHandler() {
 	}
 }
 
+/* Tests:
+   - TestStatusReport_empty_run
+   - TestStatusReport_full_content
+*/
 func StatusReport() {
 	running := 0
 	keepalive := 0

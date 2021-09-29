@@ -45,6 +45,7 @@ type Settings struct {
 
 var settings Settings
 
+/* Test: TestStringexists */
 func stringexists(needle string, haystack []string) bool {
 	for _, check := range haystack {
 		if check == needle {
