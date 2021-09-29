@@ -1,6 +1,7 @@
 package main
 
 import (
+	"gitlab.com/khanzf/fedilogue/shared"
 	"strconv"
 	"testing"
 	"time"
@@ -29,8 +30,8 @@ func TestStatusReport_full_content(t *testing.T) {
 			endpoint = "endpoint" + strconv.Itoa(identifier) + ".test.com"
 			a.client = BuildClient(endpoint)
 			a.Status = test_status
-			a.recentactivities = newUniqueFifo(10)
-			a.recentactors = newUniqueFifo(10)
+			a.recentactivities = shared.NewUniqueFifo(10)
+			a.recentactors = shared.NewUniqueFifo(10)
 			a.Software = test_instance_type
 			a.Version = "0." + strconv.Itoa(identifier)
 			a.LastRun = time.Now().Format(time.RFC3339)
