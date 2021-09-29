@@ -31,6 +31,8 @@ func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 }
 
 func BuildClient(endpoint string) http.Client {
+	// Test: TestBuildClient, TestBuildClientProxy
+	/* The seemingly unused 'endpoint' variable is for proxying based on endpoint, ie for Tor */
 	tr := &http.Transport{
 		MaxIdleConns: 2,
 		IdleConnTimeout: 3600 * time.Second,
@@ -57,6 +59,7 @@ func BuildClient(endpoint string) http.Client {
 }
 
 func GetRunner(endpoint string) (RunningInstance, bool) {
+	// Tests: TestGetRunnerNonExist, TestGetRunnerExists
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
 
@@ -74,6 +77,7 @@ func GetRunner(endpoint string) (RunningInstance, bool) {
 }
 
 func UpdateRunner(endpoint string, o RunningInstance) {
+	// Tests: None necessary
 	ri_mutex.Lock()
 	runninginstances[endpoint] = o
 	ri_mutex.Unlock()
