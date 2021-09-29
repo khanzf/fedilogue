@@ -91,14 +91,14 @@ func check_activity(uri string) {
 	o, _ := GetRunner(activityjson.instance)
 
 	// Check if there were any recent requests on this
-	o.recentactivities.mu.Lock()
+	o.recentactivities.Mu.Lock()
 	if o.recentactivities.Add(uri) == true {
-		o.recentactivities.mu.Unlock()
+		o.recentactivities.Mu.Unlock()
 		//return activityjson, errors.New("Recently requested within local cache")
 		return
 	}
 
-	o.recentactivities.mu.Unlock()
+	o.recentactivities.Mu.Unlock()
 	var jsondocument string
 //	jsonmap := make(map[string]interface{})
 
@@ -190,13 +190,13 @@ func check_actor(uri string) {
 
 	// Check if there were any recent requests on this
 	o, _ := GetRunner(actorjson.instance)
-	o.recentactors.mu.Lock()
+	o.recentactors.Mu.Lock()
 	if o.recentactors.Add(uri) == true {
-		o.recentactors.mu.Unlock()
+		o.recentactors.Mu.Unlock()
 		return
 //		return actorjson, errors.New("Recently requested actor within local cache")
 	}
-	o.recentactors.mu.Unlock()
+	o.recentactors.Mu.Unlock()
 
 //	jsonmap := make(map[string]interface{})
 	selectRet := pool.QueryRow(context.Background(), "SELECT FROM actors WHERE document->>'id' = $1", uri)

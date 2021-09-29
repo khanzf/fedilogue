@@ -1,6 +1,7 @@
 package main
 
 import (
+	"gitlab.com/khanzf/fedilogue/shared"
 	"net/http"
 )
 
@@ -59,8 +60,8 @@ type RunningInstance struct {
 	client        http.Client
 	client_id     string
 	client_secret string
-	recentactivities *UniqueFifo
-	recentactors *UniqueFifo
+	recentactivities *shared.UniqueFifo
+	recentactors *shared.UniqueFifo
 }
 
 type NodeInfoSoftware struct {

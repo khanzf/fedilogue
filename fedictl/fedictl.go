@@ -1,6 +1,7 @@
 package main
 
 import (
+	"gitlab.com/khanzf/fedilogue/shared"
 	"encoding/binary"
 	"encoding/json"
 	"flag"
@@ -21,8 +22,8 @@ func main() {
 
 	/* Condition verification */
 	totalflags := 0
-	var commandMap CommandMap
-	var responseback ResponseBack
+	var commandMap shared.CommandMap
+	var responseback shared.ResponseBack
 
 	if *shutdownPtr {
 		totalflags++

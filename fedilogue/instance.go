@@ -1,6 +1,7 @@
 package main
 
 import (
+	"gitlab.com/khanzf/fedilogue/shared"
 	"encoding/json"
 	"io/ioutil"
 	"net/http"
@@ -63,8 +64,8 @@ func GetRunner(endpoint string) (RunningInstance, bool) {
 		o = RunningInstance{}
 		o.client = BuildClient(endpoint)
 		o.Status = KEEPALIVE
-		o.recentactivities = newUniqueFifo(10)
-		o.recentactors = newUniqueFifo(10)
+		o.recentactivities = shared.NewUniqueFifo(10)
+		o.recentactors = shared.NewUniqueFifo(10)
 		runninginstances[endpoint] = o
 	}
 	ri_mutex.Unlock()
@@ -175,8 +176,8 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		if exists == false || o.Status == KEEPALIVE {
 			m := RunningInstance{}
 			m.client = BuildClient(newinstance)
-			m.recentactivities = newUniqueFifo(10)
-			m.recentactors = newUniqueFifo(10)
+			m.recentactivities = shared.NewUniqueFifo(10)
+			m.recentactors = shared.NewUniqueFifo(10)
 			runninginstances[newinstance] = m
 			go StartInstance(newinstance)
 		}
