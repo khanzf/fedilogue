@@ -5,9 +5,19 @@ build:
   script:
     - cd fedilogue
     - go get .
-    - go build ./fedilogue
+    - go build
+    - cd ../fedictl
+    - go build
+    - cd ../restapi
+    - go build
   only:
     - main
+  artifacts:
+    name: "$CI_JOB_NAME"
+    paths:
+      - fedilogue/fedilogue
+      - fedictl/fedictl
+      - restapi/restapi
 
 test:
   stage: test
