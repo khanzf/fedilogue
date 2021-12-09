@@ -15,5 +15,11 @@ test:
     - cd fedilogue
     - go get .
     - go test -v
+    - cd ../fedictl
+    - go get .
+    - go test -v
+    - cd ../restapi
+    - go get .
+    - go test -v
   only:
     - merge_requests
