@@ -3,8 +3,9 @@ package main
 import (
 	"net/http"
 	_ "net/http/pprof"
-	"regexp"
+	"context"
 	"runtime"
+	"regexp"
 	"sync"
 	"time"
 
@@ -82,10 +83,24 @@ func main() {
 	re = regexp.MustCompile("^https?://([^/]*)/(.*)$")
 	matchurl = regexp.MustCompile("http?s://[\\w\\-]+\\.[\\w\\-]+\\S*")
 
-	for _, endpoint := range settings.Autostart {
-		logInfo("Autostarting " + endpoint)
+	// Start instances located in database
+	rows, err := pool.Query(context.Background(), "SELECT endpoint FROM instances")
+	if err != nil {
+		logErr("Unable to select from instances")
+		return
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var endpoint string
+		err = rows.Scan(&endpoint)
+		if err != nil {
+			logErr("Unable to iterate database, exiting.")
+			return
+		}
 		_, exists := GetRunner(endpoint)
 		if exists == false {
+			logInfo("Autostarting " + endpoint)
 			go StartInstance(endpoint)
 		}
 	}

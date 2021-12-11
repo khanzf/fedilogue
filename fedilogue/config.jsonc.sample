@@ -4,16 +4,6 @@
  * https://github.com/neoclide/jsonc.vim
  */
 {
-	/*
-	 * Automatically start following the following instances's public timeline
-	 * If an external account with the same endpoint exists, the autostart
-	 * will use the authenticated to follow
-	 */
-	"autostart": [
-		"mastodon.social",
-		"pleroma.site"
-	],
-
 	// Should pollers automatically crawl
 	"crawl": true,
 

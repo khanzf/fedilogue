@@ -33,7 +33,6 @@ type Proxy struct {
 
 // Settings - Configuration file structure
 type Settings struct {
-	Autostart        []string       `"json:autostart"`
 	Crawl            bool           `"json:crawl"`
 	Banned           []string       `"json:banned"`
 	Alwaysbot        []string       `"json:alwaysbot"`
