@@ -95,20 +95,12 @@ func main() {
 		var endpoint string
 		err = rows.Scan(&endpoint)
 		if err != nil {
-			logErr("Unable to iterate")
+			logErr("Unable to iterate database, exiting.")
 			return
 		}
 		_, exists := GetRunner(endpoint)
 		if exists == false {
-			go StartInstance(endpoint)
-		}
-	}
-
-	// Start from Autostart list
-	for _, endpoint := range settings.Autostart {
-		logInfo("Autostarting " + endpoint)
-		_, exists := GetRunner(endpoint)
-		if exists == false {
+			logInfo("Autostarting " + endpoint)
 			go StartInstance(endpoint)
 		}
 	}
