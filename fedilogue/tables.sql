@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS activities (
 	document JSONB,
     normalized TEXT,
     identifiedat TIMESTAMP with time zone DEFAULT now(),
-    instance VARCHAR(1000) NOT NULL
+    instance VARCHAR(1000) NOT NULL,
+	hashtags VARCHAR(140)[]
 );
 
 
@@ -33,6 +34,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS  activities_uri_idx ON activities ( (document-
 
 CREATE INDEX IF NOT EXISTS activities_published_idx ON activities ( (document->>'published') );
 CREATE INDEX IF NOT EXISTS activities_identifiedat_idx ON activities (identifiedat);
+CREATE INDEX IF NOT EXISTS hashtags_idx ON activities(hashtags);
 
 CREATE INDEX IF NOT EXISTS normalized_idx ON activities USING gin(normalized_tsvector);
 
