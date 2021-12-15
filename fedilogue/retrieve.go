@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	//"errors"
 	"html"
 	"io/ioutil"
 	"net/http"
@@ -46,6 +45,12 @@ type ActorJson struct {
 	instance string
 }
 
+type TagType struct {
+	Type	string	`json:"type"`
+	Name	string	`json:"name"`
+}
+
+
 type PostJson struct {
 	id            int
 	uri       string `json:"id"`
@@ -59,7 +64,7 @@ type PostJson struct {
 	Published    time.Time `json:"published"`
 	Source       string    `json:"source"`
 	Summary      string    `json:"summary"`
-	//	Ignoring tag for now
+	Tag	[]TagType	`json:"tag"`
 	To   []string `json:"to"`
 	Type string   `json:"type"`
 
@@ -144,7 +149,13 @@ func check_activity(uri string) {
 	activityjson.normalized = matchurl.ReplaceAllString(activityjson.normalized, "")
 	activityjson.normalized = spaceReg.ReplaceAllString(activityjson.normalized, " ")
 
-	_, err = pool.Exec(context.Background(), "INSERT INTO activities (document, normalized, instance) VALUES($1, $2, $3)", jsondocument, activityjson.normalized, activityjson.instance)
+	var hashtags []string
+	for _, tag := range activityjson.Tag {
+		if tag.Type == "Hashtag" {
+			hashtags = append(hashtags, strings.ToLower(tag.Name))
+		}
+	}
+	_, err = pool.Exec(context.Background(), "INSERT INTO activities (document, normalized, instance, hashtags) VALUES($1, $2, $3, $4)", jsondocument, activityjson.normalized, activityjson.instance, hashtags)
 	if err != nil {
 		logWarn("Error inserting %s into `activities`: "+ uri, err)
 		return
