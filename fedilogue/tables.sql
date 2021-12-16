@@ -2,7 +2,8 @@ CREATE TABLE IF NOT EXISTS actors (
 	id SERIAL PRIMARY KEY,
 	document JSONB,
     identifiedat TIMESTAMP with time zone DEFAULT now(),
-    instance VARCHAR(1000) NOT NULL
+    instance VARCHAR(1000) NOT NULL,
+	bot BOOL DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS activities (
