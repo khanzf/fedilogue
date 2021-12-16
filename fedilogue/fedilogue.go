@@ -82,6 +82,7 @@ func main() {
 	removeHTMLReg = regexp.MustCompile(`<\/?\s*br\s*>`)
 	re = regexp.MustCompile("^https?://([^/]*)/(.*)$")
 	matchurl = regexp.MustCompile("http?s://[\\w\\-]+\\.[\\w\\-]+\\S*")
+	staggeredStartChan = make(chan bool)
 
 	// Start instances located in database
 	rows, err := pool.Query(context.Background(), "SELECT endpoint FROM instances")
@@ -90,6 +91,9 @@ func main() {
 		return
 	}
 	defer rows.Close()
+
+	go staggeredStart();
+	go statusReportHandler()
 
 	for rows.Next() {
 		var endpoint string
@@ -100,14 +104,12 @@ func main() {
 		}
 		_, exists := GetRunner(endpoint)
 		if exists == false {
-			logInfo("Autostarting " + endpoint)
 			go StartInstance(endpoint)
 		}
 	}
 
 	go startctl()
 	//go webmain()
-	go statusReportHandler()
 
 	runtime.Goexit()
 }

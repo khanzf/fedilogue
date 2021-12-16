@@ -14,6 +14,8 @@ import (
 	"fmt"
 )
 
+var staggeredStartChan chan bool
+
 func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 	var resp *http.Response
 	var err error
@@ -212,8 +214,17 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 	}
 }
 
+func staggeredStart() {
+	for {
+		_ :<- staggeredStartChan
+		time.Sleep(500 * time.Millisecond)
+	}
+}
 
 func StartInstance(endpoint string) {
+	staggeredStartChan <- true
+	logInfo("Starting " + endpoint)
+
 	// Check if exists. If so, get the object. If not, create it
 	o, _ := GetRunner(endpoint)
 
