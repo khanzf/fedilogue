@@ -241,7 +241,19 @@ func check_actor(uri string) int {
 		return 406 // Unable to unmarshal body of message
 	}
 
-	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance) VALUES($1, $2)", jsondocument, actorjson.instance)
+	var bot bool
+	if actorjson.Type == "Service" {
+		bot = true
+	} else {
+		bot = false
+		for _, botinstance := range settings.Alwaysbot {
+			if strings.Index(uri, "https://"+botinstance+"/") == 0 {
+				bot = true
+			}
+		}
+	}
+
+	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance, bot) VALUES($1, $2, $3)", jsondocument, actorjson.instance, bot)
 	if err != nil {
 		logWarn("Error inserting %s into `actors`: "+uri, err)
 		return 407 // Unable to insert actor
