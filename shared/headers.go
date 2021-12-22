@@ -56,6 +56,7 @@ type RunningInstance struct {
 	Status        int    `json:"status"`
 	LastRun       string `json:"lastrun"`
 	CaptureType   string `json:"capturetype"`
+	banned        bool
 	client        http.Client
 	client_id     string
 	client_secret string
