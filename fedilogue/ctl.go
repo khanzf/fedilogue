@@ -5,7 +5,8 @@ import (
 	"encoding/json"
 	"io"
 	"net"
-	//			"fmt"
+
+	"gitlab.com/khanzf/fedilogue/shared"
 )
 
 func startctl() {
@@ -38,8 +39,8 @@ func startctl() {
 func handleClient(commandClient net.Conn) {
 	defer commandClient.Close()
 	sizebyte := make([]byte, 4)
-	var commandmap CommandMap
-	var responseback ResponseBack
+	var commandmap shared.CommandMap
+	var responseback shared.ResponseBack
 	n, err := io.ReadFull(commandClient, sizebyte)
 	if err != nil {
 		logFatal.Fatal("Read error: ", err)

@@ -13,21 +13,6 @@
 	 */
 	"crawlonion": false,
 	
-	// Ignore the following instances
-	"banned": [
-		"switter.at",
-		"xxxtumblr.org",
-		"sinblr.com",
-		"twitiverse.com"
-	],
-	
-	// Consider all posts from these instances to be bots
-	"alwaysbot": [
-		"mstdn.foxfam.club",
-		"botsin.space",
-		"newsbots.eu"
-	],
-	
 	// Connect through the following proxies
 	"proxies": [
 //		{

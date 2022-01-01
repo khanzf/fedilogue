@@ -6,10 +6,11 @@ import (
 	"net/http"
 	"strings"
 	"time"
-//	"net"
+
+	"gitlab.com/khanzf/fedilogue/shared"
 )
 
-func StreamMastodon(endpoint string, o *RunningInstance) {
+func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 	stream_client := BuildClient(endpoint)
 
 	var oauthData OAuth
@@ -51,20 +52,20 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 			resp, err = stream_client.Do(req)
 			if err != nil {
 				time.Sleep(time.Minute * 5)
-				logWarn("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes, ", err)
+				logWarn("Failure connecting to "+req.URL.Scheme+"://"+req.URL.Host+req.URL.Path+", attempt ", tries+1, ", sleeping for 5 minutes, ", err)
 				continue
 			}
 			break
 		}
 		if err != nil {
-			logErr("Unable to stream " + api_timeline + ": ", err)
+			logErr("Unable to stream "+api_timeline+": ", err)
 			return
 		}
 		defer resp.Body.Close()
 
 		ri_mutex.Lock()
 		m := runninginstances[endpoint]
-		m.Status = RUNNING
+		m.Status = shared.RUNNING
 		m.LastRun = "Streaming"
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()
@@ -74,7 +75,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 		for s.Scan() {
 			line := s.Text()
 			token := strings.SplitN(line, ":", 2)
-			var newactivity ReportActivity
+			var newactivity shared.ReportActivity
 			if len(token) != 2 {
 				continue
 			}
@@ -89,7 +90,7 @@ func StreamMastodon(endpoint string, o *RunningInstance) {
 					jsondata := token[1][1:]
 					err := json.Unmarshal([]byte(jsondata), &newactivity)
 					if err != nil {
-						logDebug("Unable to parse data from "+endpoint+", but still connected.")
+						logDebug("Unable to parse data from " + endpoint + ", but still connected.")
 						continue
 					}
 					retry = true

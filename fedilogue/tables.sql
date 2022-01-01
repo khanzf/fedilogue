@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS activities (
 	normalized TEXT,
 	identifiedat TIMESTAMP with time zone DEFAULT now(),
 	instance VARCHAR(1000) NOT NULL,
-	hashtags VARCHAR(140)[]
+	hashtags VARCHAR(140)[],
+	bot BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS instances (
