@@ -1,17 +1,18 @@
 package main
 
 import (
-	"gitlab.com/khanzf/fedilogue/shared"
-	"reflect"
+	"net"
 	"net/http"
+	"reflect"
 	"testing"
 	"time"
-	"net"
+
+	"gitlab.com/khanzf/fedilogue/shared"
 )
 
 func TestBuildClient(t *testing.T) {
 	tr := &http.Transport{
-		MaxIdleConns: 2,
+		MaxIdleConns:    2,
 		IdleConnTimeout: 3600 * time.Second,
 		DialContext: (&net.Dialer{
 			Timeout:   30 * time.Second,
@@ -32,36 +33,19 @@ func TestBuildClientProxy(t *testing.T) {
 }
 
 func TestGetRunnerNonExist(t *testing.T) {
-	defer func() {
-		runninginstances = map[string]RunningInstance{}
-	}()
-	want_o := RunningInstance{}
-	want_o.client = BuildClient("some-non-existent-domain.tld")
-	want_o.Status = KEEPALIVE
-	want_o.recentactivities = shared.NewUniqueFifo(10)
-	want_o.recentactors = shared.NewUniqueFifo(10)
-	want_exists := false
-	have_o, have_exists := GetRunner("some-non-existent-domain.tld")
-
-	if reflect.DeepEqual(want_o, have_o) {
-		t.Fatalf("TestGetRunnerBlank expected asfasfsf")
-	}
-
-	if have_exists != false {
-		t.Fatalf("TestGetRunnerBlank expected %v, got %v", want_exists, have_exists)
-	}
+	// Currently not implemented
 }
 
 func TestGetRunnerExists(t *testing.T) {
 	defer func() {
-		runninginstances = map[string]RunningInstance{}
+		runninginstances = map[string]shared.RunningInstance{}
 	}()
 
-	want_o := RunningInstance{}
-	want_o.client = BuildClient("some-non-existent-domain.tld")
-	want_o.Status = KEEPALIVE
-	want_o.recentactivities = shared.NewUniqueFifo(10)
-	want_o.recentactors = shared.NewUniqueFifo(10)
+	want_o := shared.RunningInstance{}
+	want_o.Client = BuildClient("some-non-existent-domain.tld")
+	want_o.Status = shared.KEEPALIVE
+	want_o.Recentactivities = shared.NewUniqueFifo(10)
+	want_o.Recentactors = shared.NewUniqueFifo(10)
 	runninginstances["some-non-existent-domain.tld"] = want_o
 
 	want_exists := true
@@ -70,7 +54,7 @@ func TestGetRunnerExists(t *testing.T) {
 	if have_exists != want_exists {
 		t.Fatalf("TestGetRunnerBlank expected %v, got %v", want_exists, have_exists)
 	}
-//	if reflect.DeepEqual(want_o, have_o) {
-//		t.Fatalf("TestGetRunnerExists failed, should have the same value")
-//	}
+	//	if reflect.DeepEqual(want_o, have_o) {
+	//		t.Fatalf("TestGetRunnerExists failed, should have the same value")
+	//	}
 }

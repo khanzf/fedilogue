@@ -1,19 +1,20 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	_ "net/http/pprof"
-	"context"
-	"runtime"
 	"regexp"
+	"runtime"
 	"sync"
 	"time"
 
 	"github.com/microcosm-cc/bluemonday"
+	"gitlab.com/khanzf/fedilogue/shared"
 )
 
 // Current instances
-var runninginstances map[string]RunningInstance
+var runninginstances map[string]shared.RunningInstance
 var ri_mutex = &sync.Mutex{}
 
 func startpprof() {
@@ -65,7 +66,7 @@ func StatusReport() {
 func main() {
 	// Initial Setup
 	logInit()
-	runninginstances = make(map[string]RunningInstance)
+	runninginstances = make(map[string]shared.RunningInstance)
 
 	getSettings()
 	if len(settings.Proxies) > 0 {
@@ -92,7 +93,7 @@ func main() {
 	}
 	defer rows.Close()
 
-	go staggeredStart();
+	go staggeredStart()
 	go statusReportHandler()
 
 	for rows.Next() {
@@ -102,7 +103,10 @@ func main() {
 			logErr("Unable to iterate database, exiting.")
 			return
 		}
-		_, exists := GetRunner(endpoint)
+		o, exists := GetRunner(endpoint)
+		if o.Banned == true {
+			continue // Banned instance
+		}
 		if exists == false {
 			go StartInstance(endpoint)
 		}

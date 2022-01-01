@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"io/ioutil"
+
 	"muzzammil.xyz/jsonc"
 )
 
@@ -34,12 +35,10 @@ type Proxy struct {
 // Settings - Configuration file structure
 type Settings struct {
 	Crawl            bool           `"json:crawl"`
-	Banned           []string       `"json:banned"`
-	Alwaysbot        []string       `"json:alwaysbot"`
 	Proxies          []Proxy        `"json:proxies"`
 	Externalaccounts []ExtAccount   `"json:externalaccounts"`
 	MassFollowers    []MassFollower `"json:massfollowers"`
-	LogLevel		int				`"json:loglevel"`
+	LogLevel         int            `"json:loglevel"`
 }
 
 var settings Settings

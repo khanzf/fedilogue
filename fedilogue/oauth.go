@@ -8,6 +8,8 @@ import (
 	"io/ioutil"
 	"net/http"
 	"os"
+
+	"gitlab.com/khanzf/fedilogue/shared"
 )
 
 type OAuth struct {
@@ -25,7 +27,7 @@ func (e *authError) Error() string {
 	return e.msg
 }
 
-func register_client(endpoint string, o *RunningInstance) error {
+func register_client(endpoint string, o *shared.RunningInstance) error {
 	requestBodymap, _ := json.Marshal(map[string]string{
 		"client_name":   "Tusky", // Hard-coded in for now...
 		"scopes":        "read write follow push",
@@ -35,7 +37,7 @@ func register_client(endpoint string, o *RunningInstance) error {
 
 	api_base_apps := "https://" + endpoint + "/api/v1/apps"
 
-	resp, err := o.client.Post(api_base_apps, "application/json", requestBodybytes)
+	resp, err := o.Client.Post(api_base_apps, "application/json", requestBodybytes)
 	if err != nil {
 		logErr("Unable to connect to "+api_base_apps+" ", err)
 		return err
@@ -45,8 +47,8 @@ func register_client(endpoint string, o *RunningInstance) error {
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		logErr("Unable to read HTTP response: ", err)
-		o.client_id = ""
-		o.client_secret = ""
+		o.Client_id = ""
+		o.Client_secret = ""
 		return err
 	}
 
@@ -54,8 +56,8 @@ func register_client(endpoint string, o *RunningInstance) error {
 	err = json.Unmarshal(body, &bodymap)
 	if err != nil {
 		logErr("Unable to parse response from "+endpoint+": ", err)
-		o.client_id = ""
-		o.client_secret = ""
+		o.Client_id = ""
+		o.Client_secret = ""
 		return err
 	}
 
@@ -64,8 +66,8 @@ func register_client(endpoint string, o *RunningInstance) error {
 	f, err := os.Create("clients/" + endpoint)
 	if err != nil {
 		logErr("Unable to create "+client_file+": ", err)
-		o.client_id = ""
-		o.client_secret = ""
+		o.Client_id = ""
+		o.Client_secret = ""
 		return err
 	}
 	defer f.Close()
@@ -73,24 +75,24 @@ func register_client(endpoint string, o *RunningInstance) error {
 	_, err = io.WriteString(f, bodymap["client_id"]+"\n")
 	if err != nil {
 		logErr("Unable to write client_id line to file "+client_file+": ", err)
-		o.client_id = bodymap["client_id"]
-		o.client_secret = bodymap["client_secret"]
+		o.Client_id = bodymap["client_id"]
+		o.Client_secret = bodymap["client_secret"]
 		return nil
 	}
 	_, err = io.WriteString(f, bodymap["client_secret"]+"\n")
 	if err != nil {
 		logErr("Unable to write client_secret to file "+client_file+": ", err)
-		o.client_id = bodymap["client_id"]
-		o.client_secret = bodymap["client_secret"]
+		o.Client_id = bodymap["client_id"]
+		o.Client_secret = bodymap["client_secret"]
 		return nil
 	}
 
-	o.client_id = bodymap["client_id"]
-	o.client_secret = bodymap["client_secret"]
+	o.Client_id = bodymap["client_id"]
+	o.Client_secret = bodymap["client_secret"]
 	return nil
 }
 
-func get_client(endpoint string, o *RunningInstance) error {
+func get_client(endpoint string, o *shared.RunningInstance) error {
 	var err error
 	client_file := "clients/" + endpoint
 	_, err = os.Stat(client_file)
@@ -105,15 +107,15 @@ func get_client(endpoint string, o *RunningInstance) error {
 		rd := bufio.NewReader(f)
 
 		client_id_bin, _, err := rd.ReadLine()
-		o.client_id = string(client_id_bin)
+		o.Client_id = string(client_id_bin)
 		if err != nil {
-			logErr("Unable to read client_id line of "+client_file+", building new client")
+			logErr("Unable to read client_id line of " + client_file + ", building new client")
 			return err
 		}
 		client_secret_bin, _, err := rd.ReadLine()
-		o.client_secret = string(client_secret_bin)
+		o.Client_secret = string(client_secret_bin)
 		if err != nil {
-			logErr("Unable to read client_secret line of "+client_file+", building new client")
+			logErr("Unable to read client_secret line of " + client_file + ", building new client")
 			return err
 		}
 
@@ -125,7 +127,7 @@ func get_client(endpoint string, o *RunningInstance) error {
 	return nil
 }
 
-func oauth_login(endpoint string, o *RunningInstance, username string, password string) (OAuth, error) {
+func oauth_login(endpoint string, o *shared.RunningInstance, username string, password string) (OAuth, error) {
 	authMap, err := json.Marshal(map[string]string{
 		"username":      username,
 		"password":      password,
@@ -133,12 +135,12 @@ func oauth_login(endpoint string, o *RunningInstance, username string, password 
 		"grant_type":    "password",
 		"client_name":   "Tusky",
 		"scope":         "read write follow push",
-		"client_id":     o.client_id,
-		"client_secret": o.client_secret,
+		"client_id":     o.Client_id,
+		"client_secret": o.Client_secret,
 	})
 
 	if err != nil {
-		logErr("Unable to create Authentication map for "+endpoint)
+		logErr("Unable to create Authentication map for " + endpoint)
 		return OAuth{}, err
 	}
 

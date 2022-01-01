@@ -1,30 +1,31 @@
 package main
 
 import (
-	"gitlab.com/khanzf/fedilogue/shared"
+	"context"
 	"encoding/json"
+	"fmt"
 	"io/ioutil"
+	"math/rand"
+	"net"
 	"net/http"
 	"net/url"
-	"math/rand"
-	"context"
 	"strings"
 	"time"
-	"net"
-	"fmt"
+
+	"gitlab.com/khanzf/fedilogue/shared"
 )
 
 var staggeredStartChan chan bool
 
-func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
+func DoTries(o *shared.RunningInstance, req *http.Request) (*http.Response, error) {
 	var resp *http.Response
 	var err error
 
 	for tries := 0; tries < 10; tries++ {
-		resp, err = o.client.Do(req)
+		resp, err = o.Client.Do(req)
 		if err != nil {
 			// URL.Scheme, Host, Path Opaque
-			logWarn("Failure connecting to " + req.URL.Scheme + "://" + req.URL.Host + req.URL.Path + ", attempt ", tries + 1, ", sleeping for 5 minutes: ", err)
+			logWarn("Failure connecting to "+req.URL.Scheme+"://"+req.URL.Host+req.URL.Path+", attempt ", tries+1, ", sleeping for 5 minutes: ", err)
 			time.Sleep(time.Minute * 5)
 			continue
 		}
@@ -37,7 +38,7 @@ func BuildClient(endpoint string) http.Client {
 	// Test: TestBuildClient, TestBuildClientProxy
 	/* The seemingly unused 'endpoint' variable is for proxying based on endpoint, ie for Tor */
 	tr := &http.Transport{
-		MaxIdleConns: 2,
+		MaxIdleConns:    2,
 		IdleConnTimeout: 3600 * time.Second,
 		DialContext: (&net.Dialer{
 			Timeout:   30 * time.Second,
@@ -61,17 +62,26 @@ func BuildClient(endpoint string) http.Client {
 	return client
 }
 
-func GetRunner(endpoint string) (RunningInstance, bool) {
+func GetRunner(endpoint string) (shared.RunningInstance, bool) {
 	// Tests: TestGetRunnerNonExist, TestGetRunnerExists
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
 
 	if exists == false {
-		o = RunningInstance{}
-		o.client = BuildClient(endpoint)
-		o.Status = KEEPALIVE
-		o.recentactivities = shared.NewUniqueFifo(10)
-		o.recentactors = shared.NewUniqueFifo(10)
+		o = shared.RunningInstance{}
+		selectRet := pool.QueryRow(context.Background(), "SELECT banned, alwaysbot FROM instances WHERE endpoint = $1", endpoint)
+		err := selectRet.Scan(&o.Banned, &o.Alwaysbot)
+		if err != nil {
+			logWarn("There is a database connection issue")
+		}
+		if o.Banned == true {
+			logInfo("Banned instance: ", endpoint)
+		} else {
+			o.Client = BuildClient(endpoint)
+			o.Status = shared.KEEPALIVE
+			o.Recentactivities = shared.NewUniqueFifo(10)
+			o.Recentactors = shared.NewUniqueFifo(10)
+		}
 		runninginstances[endpoint] = o
 	}
 	ri_mutex.Unlock()
@@ -79,19 +89,19 @@ func GetRunner(endpoint string) (RunningInstance, bool) {
 	return o, exists
 }
 
-func UpdateRunner(endpoint string, o RunningInstance) {
+func UpdateRunner(endpoint string, o shared.RunningInstance) {
 	// Tests: None necessary
 	ri_mutex.Lock()
 	runninginstances[endpoint] = o
 	ri_mutex.Unlock()
 }
 
-func GetInstanceInfo(endpoint string, o RunningInstance) RunningInstance {
+func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningInstance {
 	/* Checking order
 	 * Mastodon/Pleroma
 	 * Um..nothing else yet
 	 */
-	var nodeinfo NodeInfo
+	var nodeinfo shared.NodeInfo
 	pleromastodon_nodeinfo_uri := "https://" + endpoint + "/nodeinfo/2.0.json"
 
 	req, _ := http.NewRequest("GET", pleromastodon_nodeinfo_uri, nil)
@@ -123,7 +133,7 @@ func GetInstanceInfo(endpoint string, o RunningInstance) RunningInstance {
 	resp_index, err := DoTries(&o, req)
 	o.LastRun = time.Now().Format(time.RFC3339)
 	if err != nil {
-		o.Status = UNSUPPORTED_INSTANCE
+		o.Status = shared.UNSUPPORTED_INSTANCE
 		o.Software = "Unsupported"
 		logWarn("Unable to connect to " + endpoint + ", giving up")
 		return o
@@ -132,7 +142,7 @@ func GetInstanceInfo(endpoint string, o RunningInstance) RunningInstance {
 
 	indexbin, err := ioutil.ReadAll(resp_index.Body)
 	if err != nil {
-		o.Status = UNSUPPORTED_INSTANCE
+		o.Status = shared.UNSUPPORTED_INSTANCE
 		o.Software = "Unsupported"
 		logWarn("Unable to read index of " + endpoint + ", giving up")
 		return o
@@ -156,7 +166,7 @@ func GetInstanceInfo(endpoint string, o RunningInstance) RunningInstance {
 	return o
 }
 
-func LogInstance(endpoint string, o RunningInstance) bool {
+func LogInstance(endpoint string, o shared.RunningInstance) bool {
 	selectRet := pool.QueryRow(context.Background(), "SELECT FROM instances WHERE endpoint = $1", endpoint)
 	err := selectRet.Scan()
 	if err == nil {
@@ -173,7 +183,7 @@ func LogInstance(endpoint string, o RunningInstance) bool {
 }
 
 func CheckInstance(newinstance string, callerEndpoint string) {
-	if settings.Crawl == true && stringexists(newinstance, settings.Banned) == false {
+	if settings.Crawl == true {
 		// Skip over this if its the same as the endpoint or empty
 		if newinstance == callerEndpoint || newinstance == "" {
 			return
@@ -183,7 +193,7 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		for attempt := 0; attempt > 5; attempt = attempt + 1 {
 			_, err = net.LookupHost(newinstance)
 			if err != nil {
-				logDebug("Unable to resolve " + newinstance + " attempt ", attempt, "/5. Sleeping for 30 seconds")
+				logDebug("Unable to resolve "+newinstance+" attempt ", attempt, "/5. Sleeping for 30 seconds")
 				time.Sleep(time.Second * 30)
 				continue
 			}
@@ -202,11 +212,11 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		// Going forward, this might be merged into GetRunner
 		ri_mutex.Lock()
 		o, exists := runninginstances[newinstance]
-		if exists == false || o.Status == KEEPALIVE {
-			m := RunningInstance{}
-			m.client = BuildClient(newinstance)
-			m.recentactivities = shared.NewUniqueFifo(10)
-			m.recentactors = shared.NewUniqueFifo(10)
+		if exists == false || o.Status == shared.KEEPALIVE {
+			m := shared.RunningInstance{}
+			m.Client = BuildClient(newinstance)
+			m.Recentactivities = shared.NewUniqueFifo(10)
+			m.Recentactors = shared.NewUniqueFifo(10)
 			runninginstances[newinstance] = m
 			go StartInstance(newinstance)
 		}
@@ -216,7 +226,8 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 
 func staggeredStart() {
 	for {
-		_ :<- staggeredStartChan
+	_:
+		<-staggeredStartChan
 		time.Sleep(500 * time.Millisecond)
 	}
 }
@@ -227,6 +238,9 @@ func StartInstance(endpoint string) {
 
 	// Check if exists. If so, get the object. If not, create it
 	o, _ := GetRunner(endpoint)
+	if o.Banned == true {
+		return // banned instance
+	}
 
 	o = GetInstanceInfo(endpoint, o)
 	UpdateRunner(endpoint, o)
