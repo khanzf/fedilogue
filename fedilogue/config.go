@@ -39,6 +39,7 @@ type Settings struct {
 	Externalaccounts []ExtAccount   `"json:externalaccounts"`
 	MassFollowers    []MassFollower `"json:massfollowers"`
 	LogLevel         int            `"json:loglevel"`
+	Hostname         string         `"json:hostname"`
 }
 
 var settings Settings

@@ -55,6 +55,8 @@
 		}
 	],
 
+	"hostname": "myhostname",
+
 	/*
 		Log Level:
 		* 0 = No logs

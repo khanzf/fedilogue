@@ -82,6 +82,10 @@ func handleClient(commandClient net.Conn) {
 			ri_mutex.Unlock()
 		}
 		//ri_mutex.Unlock()
+	case "follow":
+		logInfo("Follow handling...")
+		responseback.Message = "Trying to follow " + commandmap.Endpoint
+		go followInbox(commandmap.Endpoint)
 	case "suspend":
 		logFatal.Fatal("Suspend")
 	case "resume":

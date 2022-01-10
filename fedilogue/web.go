@@ -4,6 +4,7 @@ import (
 	//	"crypto/sha1"
 	"encoding/json"
 	"fmt"
+
 	//	"html"
 	"io/ioutil"
 	"log"
@@ -22,6 +23,19 @@ type CreateObject struct {
 	To      []string `json:"to"`
 	Type    string   `json:"type"`
 }
+
+// CreateObject - Used by post web receiver
+type AnnounceObject struct {
+	ID     string   `json:"id"`
+	Actor  string   `json:"actor"`
+	To     []string `json:"to"`
+	Type   string   `json:"type"`
+	Object string   `json:"object"`
+}
+
+/*
+{"@context": "https://www.w3.org/ns/activitystreams", "type": "Announce", "to": ["https://relay.101010.pl/followers"], "actor": "https://relay.101010.pl/actor", "object": "https://social.tchncs.de/users/keara/statuses/107594176486878867", "id": "https://relay.101010.pl/activities/7666bbe3-4448-4d99-919c-a618e0a912e9"}
+*/
 
 // RelayBase - The base object used by web receiver
 type RelayBase struct {
@@ -99,23 +113,27 @@ func webfinger(w http.ResponseWriter, r *http.Request) {
 func inboxHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 
+		fmt.Println("Start of Inbox")
+
 		body, err := ioutil.ReadAll(r.Body)
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
+		defer r.Body.Close()
 
 		var findtype RelayBase
 		err = json.Unmarshal(body, &findtype)
 		if err != nil {
-			log.Fatal("Unable to unmarshal here, exiting...")
+			logWarn("Unable to unmarshal here, exiting...")
+			return
 		}
 
 		switch findtype.Type {
 		case "Create":
 			var createobject CreateObject
 
-			err = json.Unmarshal(findtype.Object, &createobject)
+			err = json.Unmarshal(body, &createobject)
 			if err != nil {
 				return
 			}
@@ -123,18 +141,70 @@ func inboxHandler() http.HandlerFunc {
 			go check_activity(createobject.ID)
 			slashend := strings.Index(createobject.ID[8:], "/")
 			newinstance := createobject.ID[8 : 8+slashend]
-			log.Print("The at sign is: ", newinstance)
 
 			go CheckInstance(newinstance, "")
 
+		case "Update":
+		case "Reject":
+		case "Add":
+		case "Remove":
 		case "Like":
-		case "Announcement":
+		case "Announce":
+			var announceobject AnnounceObject
+			err = json.Unmarshal(body, &announceobject)
+			if err != nil {
+				fmt.Println(err.Error())
+				return
+			}
+			check_activity(announceobject.Object)
+
+			matchset := re.FindStringSubmatch(announceobject.Object)
+			if matchset != nil {
+				newinstance := matchset[1]
+				go CheckInstance(newinstance, "")
+			}
 		case "Delete":
 		case "Undo":
 		default:
-			fmt.Println("Others --> " + findtype.Type)
+			fmt.Println("Unknown Others --> " + findtype.Type)
 		}
+
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, "{}")
+		fmt.Println("End of Inbox")
 	}
+}
+
+func internalFetch(w http.ResponseWriter, r *http.Request) {
+
+	publicKeyBytes, err := ioutil.ReadFile("keys/public.pem")
+	publicKeyString := string(publicKeyBytes)
+	publicKeyString = strings.Replace(publicKeyString, "\n", "\\n", -11)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	staticjson := fmt.Sprintf(`{"@context":["https://www.w3.org/ns/activitystreams","https://%[1]s/schemas/litepub-0.1.jsonld",{"@language":"und"}],"endpoints":{"oauthAuthorizationEndpoint":"https://%[1]s/oauth/authorize","oauthRegistrationEndpoint":"https://%[1]s/api/v1/apps","oauthTokenEndpoint":"https://%[1]s/oauth/token","sharedInbox":"https://%[1]s/inbox","uploadMedia":"https://%[1]s/api/ap/upload_media"},"followers":"https://%[1]s/internal/fetch/followers","following":"https://%[1]s/internal/fetch/following","id":"https://%[1]s/internal/fetch","inbox":"https://%[1]s/internal/fetch/inbox","invisible":true,"manuallyApprovesFollowers":false,"name":"Pleroma","preferredUsername":"fedilogue","publicKey":{"id":"https://%[1]s/internal/fetch#main-key","owner":"https://%[1]s/internal/fetch","publicKeyPem":"%[2]s"},"summary":"Fedilogue Key or something.","type":"Application","url":"https://%[1]s/internal/fetch"}`, r.Host, publicKeyString)
+
+	fmt.Fprintf(w, staticjson)
+
+}
+
+func relay(w http.ResponseWriter, r *http.Request) {
+
+	fmt.Println("Requesting: ", r.Host, " /relay")
+
+	publicKeyBytes, err := ioutil.ReadFile("keys/public.pem")
+	publicKeyString := string(publicKeyBytes)
+	publicKeyString = strings.Replace(publicKeyString, "\n", "\\n", -11)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	staticjson := fmt.Sprintf(`{"@context":["https://www.w3.org/ns/activitystreams","https://%[1]s/schemas/litepub-0.1.jsonld",{"@language":"und"}],"alsoKnownAs":[],"attachment":[],"capabilities":{},"discoverable":false,"endpoints":{"oauthAuthorizationEndpoint":"https://%[1]s/oauth/authorize","oauthRegistrationEndpoint":"https://%[1]s/api/v1/apps","oauthTokenEndpoint":"https://%[1]s/oauth/token","sharedInbox":"https://%[1]s/inbox","uploadMedia":"https://%[1]s/api/ap/upload_media"},"featured":"https://%[1]s/relay/collections/featured","followers":"https://%[1]s/relay/followers","following":"https://%[1]s/relay/following","id":"https://%[1]s/relay","inbox":"https://%[1]s/relay/inbox","manuallyApprovesFollowers":false,"name":null,"outbox":"https://%[1]s/relay/outbox","preferredUsername":"relay","publicKey":{"id":"https://%[1]s/relay#main-key","owner":"https://%[1]s/relay","publicKeyPem":"%[2]s"},"summary":"","tag":[],"type":"Person","url":"https://%[1]s/relay"}`, r.Host, publicKeyString)
+
+	fmt.Fprintf(w, staticjson)
+
 }
 
 func usersFedilogueFollowers(w http.ResponseWriter, r *http.Request) {
@@ -201,7 +271,7 @@ func usersFedilogue(w http.ResponseWriter, r *http.Request) {
 	actorjsonmap["publicKey"] = publicKey
 	actorjsonmap["summary"] = ""
 	actorjsonmap["tag"] = tag
-	actorjsonmap["type"] = "Person"
+	actorjsonmap["type"] = "Application"
 	actorjsonmap["uri"] = "https://" + host + "/users/fedilogue"
 
 	actorjsonbin, err := json.Marshal(actorjsonmap)
@@ -216,17 +286,32 @@ func usersFedilogue(w http.ResponseWriter, r *http.Request) {
 }
 
 func errorHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("404 --> ", r.URL.Path)
+	for name, headers := range r.Header {
+		fmt.Println("ROW: ", name, " ", headers)
+		for _, h := range headers {
+			fmt.Fprintf(w, "%v: %v\n", name, h)
+		}
+	}
+
+	reqBody, err := ioutil.ReadAll(r.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Printf("POST DATA: %s\n", reqBody)
+
 }
 
 func webmain() {
 	http.HandleFunc("/.well-known/webfinger", webfinger)
 	http.HandleFunc("/.well-known/host-meta", hostmeta)
 	http.HandleFunc("/inbox", inboxHandler())
+	http.HandleFunc("/internal/fetch", internalFetch)
+	http.HandleFunc("/relay", relay)
 	http.HandleFunc("/users/fedilogue", usersFedilogue)
 	http.HandleFunc("/users/fedilogue/followers", usersFedilogueFollowers)
 	http.HandleFunc("/users/fedilogue/following", usersFedilogueFollowing)
 	http.HandleFunc("/", errorHandler)
-	log.Print("Starting HTTP inbox on port 8080")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	log.Print("Starting HTTP inbox on port 127.0.0.1:8042")
+	log.Fatal(http.ListenAndServe("127.0.0.1:8042", nil))
 }

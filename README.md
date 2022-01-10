@@ -51,6 +51,14 @@ Fedilogue is configured by the `config.jsonc` file. Start by copying the `config
 `config.jsonc` and edit the file with your use-case values. The configuration file is written in jsonc and
 has enclosed explanations that should be self-explanatory.
 
+### Generate private and public key
+```
+cd fedilogue
+mkdir -p keys
+openssl genrsa -out keys/private.pem 3072
+openssl rsa -in keys/private.pem -pubout -out public-key.pem
+```
+
 ## Contact
 
 Ping me at [@fikran@thebag.social](https://thebag.social/@fikran)

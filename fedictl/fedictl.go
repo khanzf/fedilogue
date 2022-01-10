@@ -1,7 +1,6 @@
 package main
 
 import (
-	"gitlab.com/khanzf/fedilogue/shared"
 	"encoding/binary"
 	"encoding/json"
 	"flag"
@@ -9,6 +8,8 @@ import (
 	"io"
 	"net"
 	"os"
+
+	"gitlab.com/khanzf/fedilogue/shared"
 )
 
 func main() {
@@ -18,6 +19,7 @@ func main() {
 	resumePtr := flag.String("resume", "", "Instance to Resume")
 	addPtr := flag.String("add", "", "Instance to add")
 	statusPtr := flag.Bool("status", false, "Check status")
+	followPtr := flag.String("follow", "", "Follow a target relay")
 	flag.Parse()
 
 	/* Condition verification */
@@ -46,6 +48,13 @@ func main() {
 		totalflags++
 		commandMap.Type = "resume"
 	}
+	if *followPtr != "" {
+		totalflags++
+		commandMap.Type = "follow"
+		commandMap.Endpoint = *followPtr
+
+	}
+
 	if totalflags > 1 {
 		fmt.Println("Incompatible arguments, exiting.")
 		os.Exit(1)
@@ -59,6 +68,7 @@ func main() {
 		fmt.Println(err)
 		return
 	}
+
 	c, err := net.Dial("tcp", "127.0.0.1:5555")
 	if err != nil {
 		fmt.Println(err)
@@ -130,5 +140,7 @@ func main() {
 			fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.CaptureType)
 			fmt.Fprintf(os.Stdout, "%s\n", endpoint)
 		}
+	case "follow":
+		fmt.Println("This is a follow test")
 	}
 }

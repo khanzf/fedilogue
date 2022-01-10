@@ -113,7 +113,7 @@ func main() {
 	}
 
 	go startctl()
-	//go webmain()
+	go webmain()
 
 	runtime.Goexit()
 }
