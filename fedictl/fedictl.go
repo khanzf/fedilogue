@@ -1,13 +1,14 @@
 package main
 
 import (
-	"encoding/binary"
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
-	"io"
-	"net"
+	"log"
+	"net/http"
 	"os"
+	"time"
 
 	"gitlab.com/khanzf/fedilogue/shared"
 )
@@ -25,7 +26,7 @@ func main() {
 	/* Condition verification */
 	totalflags := 0
 	var commandMap shared.CommandMap
-	var responseback shared.ResponseBack
+	//var responseback shared.ResponseBack
 
 	if *shutdownPtr {
 		totalflags++
@@ -68,79 +69,96 @@ func main() {
 		fmt.Println(err)
 		return
 	}
+	payload := bytes.NewReader(commandByte)
 
-	c, err := net.Dial("tcp", "127.0.0.1:5555")
+	req, err := http.NewRequest("POST", "http://127.0.0.1:5555/"+commandMap.Type, payload)
 	if err != nil {
-		fmt.Println(err)
-		return
-	}
-	sizebytes := make([]byte, 4)
-	b := len(commandByte)
-
-	// Send the request
-	binary.LittleEndian.PutUint32(sizebytes, uint32(b))
-	_, err = c.Write(sizebytes)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-	_, err = c.Write(commandByte)
-	if err != nil {
-		fmt.Println(err)
-		return
+		log.Fatal("Error condition")
 	}
 
-	// Read the response
-	n, err := io.ReadFull(c, sizebytes)
-	if err != nil || n != 4 {
-		fmt.Println("err", err, n)
-	}
-	jsonsize := int(binary.LittleEndian.Uint32(sizebytes))
-	responsebytes := make([]byte, jsonsize)
-	_, err = io.ReadFull(c, responsebytes)
+	client := &http.Client{Timeout: 10 * time.Second}
+	_, err = client.Do(req)
+	//res, err := client.Do(req)
 	if err != nil {
-		fmt.Println("Read Error", err)
-	}
-	err = json.Unmarshal(responsebytes, &responseback)
-	if err != nil {
-		fmt.Println("Unmarshal error", err)
+		log.Fatal(err)
 	}
 
-	switch commandMap.Type {
-	case "add":
-		fmt.Println(responseback.Message)
-	case "status":
-		fmt.Println("Status\t\tLastRun\t\t\tCaptureType\tEndpoint")
-		for endpoint, runninginstance := range responseback.RunningInstances {
-			if runninginstance.Status == 0 {
-				fmt.Fprintf(os.Stdout, "New\t")
-				fmt.Fprintf(os.Stdout, "\tNever\t\t\t")
-			} else if runninginstance.Status == 200 {
-				fmt.Fprintf(os.Stdout, "Running\t")
-				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
-			} else if runninginstance.Status == 429 {
-				fmt.Fprintf(os.Stdout, "TooManyRequests\t")
-				fmt.Fprintf(os.Stdout, "%s\t", runninginstance.LastRun)
-			} else if runninginstance.Status == 600 {
-				fmt.Fprintf(os.Stdout, "ClientIssue")
-				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
-			} else if runninginstance.Status == 602 {
-				fmt.Fprintf(os.Stdout, "BadInstance")
-				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
-			} else if runninginstance.Status == 605 {
-				fmt.Fprintf(os.Stdout, "UnsupportedNode")
-				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
-			} else {
-				fmt.Fprintf(os.Stdout, "%d\t", runninginstance.Status)
-				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
-			}
-			if runninginstance.LastRun == "Queued" {
-				fmt.Fprintf(os.Stdout, "\t\t")
-			}
-			fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.CaptureType)
-			fmt.Fprintf(os.Stdout, "%s\n", endpoint)
+	//resp, err := client.Do(req)
+
+	/*
+		c, err := net.Dial("tcp", "127.0.0.1:5555")
+		if err != nil {
+			fmt.Println(err)
+			return
 		}
-	case "follow":
-		fmt.Println("This is a follow test")
-	}
+		sizebytes := make([]byte, 4)
+		b := len(commandByte)
+
+		// Send the request
+		binary.LittleEndian.PutUint32(sizebytes, uint32(b))
+		_, err = c.Write(sizebytes)
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		_, err = c.Write(commandByte)
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+
+		// Read the response
+		n, err := io.ReadFull(c, sizebytes)
+		if err != nil || n != 4 {
+			fmt.Println("err", err, n)
+		}
+		jsonsize := int(binary.LittleEndian.Uint32(sizebytes))
+		responsebytes := make([]byte, jsonsize)
+		_, err = io.ReadFull(c, responsebytes)
+		if err != nil {
+			fmt.Println("Read Error", err)
+		}
+		err = json.Unmarshal(responsebytes, &responseback)
+		if err != nil {
+			fmt.Println("Unmarshal error", err)
+		}
+
+		switch commandMap.Type {
+		case "add":
+			fmt.Println(responseback.Message)
+		case "status":
+			fmt.Println("Status\t\tLastRun\t\t\tCaptureType\tEndpoint")
+			for endpoint, runninginstance := range responseback.RunningInstances {
+				if runninginstance.Status == 0 {
+					fmt.Fprintf(os.Stdout, "New\t")
+					fmt.Fprintf(os.Stdout, "\tNever\t\t\t")
+				} else if runninginstance.Status == 200 {
+					fmt.Fprintf(os.Stdout, "Running\t")
+					fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+				} else if runninginstance.Status == 429 {
+					fmt.Fprintf(os.Stdout, "TooManyRequests\t")
+					fmt.Fprintf(os.Stdout, "%s\t", runninginstance.LastRun)
+				} else if runninginstance.Status == 600 {
+					fmt.Fprintf(os.Stdout, "ClientIssue")
+					fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+				} else if runninginstance.Status == 602 {
+					fmt.Fprintf(os.Stdout, "BadInstance")
+					fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+				} else if runninginstance.Status == 605 {
+					fmt.Fprintf(os.Stdout, "UnsupportedNode")
+					fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+				} else {
+					fmt.Fprintf(os.Stdout, "%d\t", runninginstance.Status)
+					fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.LastRun)
+				}
+				if runninginstance.LastRun == "Queued" {
+					fmt.Fprintf(os.Stdout, "\t\t")
+				}
+				fmt.Fprintf(os.Stdout, "\t%s\t", runninginstance.CaptureType)
+				fmt.Fprintf(os.Stdout, "%s\n", endpoint)
+			}
+		case "follow":
+			fmt.Println("This is a follow test")
+		}
+	*/
 }

@@ -192,7 +192,7 @@ func internalFetch(w http.ResponseWriter, r *http.Request) {
 
 func relay(w http.ResponseWriter, r *http.Request) {
 
-	fmt.Println("Requesting: ", r.Host, " /relay")
+	fmt.Println("Someone out there requested /relay")
 
 	publicKeyBytes, err := ioutil.ReadFile("keys/public.pem")
 	publicKeyString := string(publicKeyBytes)

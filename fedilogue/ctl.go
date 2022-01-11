@@ -1,41 +1,42 @@
 package main
 
 import (
-	"encoding/binary"
 	"encoding/json"
-	"io"
-	"net"
+	"fmt"
+	"io/ioutil"
+	"log"
+	"net/http"
 
 	"gitlab.com/khanzf/fedilogue/shared"
 )
 
-func startctl() {
-	logInfo("Starting ctl listener on 127.0.0.1:5555")
-	l, err := net.Listen("tcp", "127.0.0.1:5555")
+func cmdFollow(w http.ResponseWriter, r *http.Request) {
+	body, err := ioutil.ReadAll(r.Body)
 	if err != nil {
-		logFatal.Fatal("Unable to start listener:", err)
+		fmt.Println(err)
+		return
 	}
-	defer l.Close()
+	defer r.Body.Close()
 
-	commandClient := make(chan net.Conn)
-
-	go func(l net.Listener) {
-		for {
-			c, err := l.Accept()
-			if err != nil {
-				logFatal.Fatal("Error on accept", err)
-			}
-			commandClient <- c
-		}
-	}(l)
-
-	for {
-		c := <-commandClient // New client connection
-		go handleClient(c)
+	var commandmap shared.CommandMap
+	err = json.Unmarshal(body, &commandmap)
+	if err != nil {
+		logWarn("Unable to unmarshal here, exiting...")
+		return
 	}
+	go followInbox(commandmap.Endpoint)
+
+	fmt.Fprintf(w, "{}")
+}
+
+func startctl() {
+	http.HandleFunc("/follow", cmdFollow)
+	log.Print("Starting HTTP inbox on port 127.0.0.1:5555")
+	log.Fatal(http.ListenAndServe("127.0.0.1:5555", nil))
 
 }
 
+/*
 func handleClient(commandClient net.Conn) {
 	defer commandClient.Close()
 	sizebyte := make([]byte, 4)
@@ -124,3 +125,4 @@ func handleClient(commandClient net.Conn) {
 		logFatal.Fatal("Error on write:", err)
 	}
 }
+*/
