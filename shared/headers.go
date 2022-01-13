@@ -51,18 +51,18 @@ type AccountType struct {
 
 // Instance's new min_id value
 type RunningInstance struct {
-	Software         string `json:"software"`
-	Version          string `json:"version"`
-	Status           int    `json:"status"`
-	LastRun          string `json:"lastrun"`
-	CaptureType      string `json:"capturetype"`
-	Banned           bool
-	Alwaysbot        bool
-	Client           http.Client
-	Client_id        string
-	Client_secret    string
-	Recentactivities *UniqueFifo
-	Recentactors     *UniqueFifo
+	Software         string      `json:"software"`
+	Version          string      `json:"version"`
+	Status           int         `json:"status"`
+	LastRun          string      `json:"lastrun"`
+	CaptureType      string      `json:"capturetype"`
+	Banned           bool        `json:"-"`
+	Alwaysbot        bool        `json:"-"`
+	Client           http.Client `json:"-"`
+	Client_id        string      `json:"-"`
+	Client_secret    string      `json:"-"`
+	Recentactivities *UniqueFifo `json:"-"`
+	Recentactors     *UniqueFifo `json:"-"`
 }
 
 type NodeInfoSoftware struct {
@@ -74,16 +74,11 @@ type NodeInfo struct {
 	Software NodeInfoSoftware `json:"software"`
 }
 
-type CommandMap struct {
-	Type     string `json:"Type"`
-	Endpoint string `json:"Endpoint"`
-}
-
-type ResponseBack struct {
-	Type             string                     `json:"Type"`
-	Message          string                     `json:"Message"`
-	RunningInstances map[string]RunningInstance `json:"RunningInstances"`
-}
+//type ResponseBack struct {
+///Type             string                     `json:"Type"`
+//Message          string                     `json:"Message"`
+//	RunningInstances map[string]RunningInstance `json:"RunningInstances"`
+///}
 
 type Userinfo struct {
 	Id                        string `"json:id"`

@@ -17,13 +17,12 @@ import (
 )
 
 func followInbox(inboxurl string) {
-
 	matchset := re.FindStringSubmatch(inboxurl)
 	if matchset == nil {
-		log.Fatal("Unable to regex")
+		logWarn("Unable to unregex request", inboxurl)
+		return
 	}
 	inboxhostname := matchset[1]
-	fmt.Println("The hostname is", inboxhostname)
 
 	keyBytes, err := ioutil.ReadFile("keys/private.pem")
 	if err != nil {
@@ -83,8 +82,8 @@ func followInbox(inboxurl string) {
 	}
 
 	defer res.Body.Close()
-	body, err := ioutil.ReadAll(res.Body)
-	fmt.Printf("Body : %s", body)
+	//	body, err := ioutil.ReadAll(res.Body)
+	//	fmt.Printf("Body : %s", body)
 
 	/*
 		matchset := re.FindStringSubmatch(targetInbox)

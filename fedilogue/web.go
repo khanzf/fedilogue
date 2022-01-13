@@ -303,15 +303,18 @@ func errorHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func webmain() {
-	http.HandleFunc("/.well-known/webfinger", webfinger)
-	http.HandleFunc("/.well-known/host-meta", hostmeta)
-	http.HandleFunc("/inbox", inboxHandler())
-	http.HandleFunc("/internal/fetch", internalFetch)
-	http.HandleFunc("/relay", relay)
-	http.HandleFunc("/users/fedilogue", usersFedilogue)
-	http.HandleFunc("/users/fedilogue/followers", usersFedilogueFollowers)
-	http.HandleFunc("/users/fedilogue/following", usersFedilogueFollowing)
-	http.HandleFunc("/", errorHandler)
+
+	webreceiver := http.NewServeMux()
+
+	webreceiver.HandleFunc("/.well-known/webfinger", webfinger)
+	webreceiver.HandleFunc("/.well-known/host-meta", hostmeta)
+	webreceiver.HandleFunc("/inbox", inboxHandler())
+	webreceiver.HandleFunc("/internal/fetch", internalFetch)
+	webreceiver.HandleFunc("/relay", relay)
+	webreceiver.HandleFunc("/users/fedilogue", usersFedilogue)
+	webreceiver.HandleFunc("/users/fedilogue/followers", usersFedilogueFollowers)
+	webreceiver.HandleFunc("/users/fedilogue/following", usersFedilogueFollowing)
+	webreceiver.HandleFunc("/", errorHandler)
 	log.Print("Starting HTTP inbox on port 127.0.0.1:8042")
-	log.Fatal(http.ListenAndServe("127.0.0.1:8042", nil))
+	log.Fatal(http.ListenAndServe("127.0.0.1:8042", webreceiver))
 }
