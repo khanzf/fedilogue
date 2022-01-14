@@ -162,7 +162,7 @@ func check_activity(uri string) {
 	}
 	_, err = pool.Exec(context.Background(), "INSERT INTO activities (document, normalized, instance, hashtags, bot) VALUES($1, $2, $3, $4, $5)", jsondocument, activityjson.normalized, activityjson.instance, hashtags, activityjson.bot)
 	if err != nil {
-		logWarn("Error inserting %s into `activities`: "+uri, err)
+		logWarn("Error inserting ", uri, " into `activities`: ", err)
 		return
 	}
 
@@ -200,6 +200,7 @@ func check_actor(uri string) *ActorJson {
 	o.Recentactors.Mu.Lock()
 	i, cachedactorjson := o.Recentactors.Contains(uri)
 	if i != -1 {
+		o.Recentactors.Mu.Unlock()
 		cachedactorjson := cachedactorjson.(*ActorJson)
 		return cachedactorjson
 	}
@@ -208,7 +209,6 @@ func check_actor(uri string) *ActorJson {
 	selectRet := pool.QueryRow(context.Background(), "SELECT document FROM actors WHERE document->>'id' = $1", uri)
 	err := selectRet.Scan(&actorjson)
 	if err == nil {
-		logWarn(actorjson)
 		return actorjson // Actor already in database, good!
 	}
 
@@ -255,7 +255,7 @@ func check_actor(uri string) *ActorJson {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance, bot) VALUES($1, $2, $3)", jsondocument, actorjson.instance, bot)
 	if err != nil {
-		logWarn("Error inserting %s into `actors`: "+uri, err)
+		logWarn("Error inserting ", uri, " into `actors`: ", err)
 		return nil // Unable to insert actor
 	}
 

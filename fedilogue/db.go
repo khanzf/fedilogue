@@ -1,8 +1,9 @@
 package main
 
 import (
-	"os"
 	"context"
+	"os"
+
 	"github.com/jackc/pgx/v4/pgxpool"
 )
 
@@ -13,7 +14,7 @@ func getDbPool() *pgxpool.Pool {
 	dburl := os.Getenv("DATABASE_URL")
 	pool, err := pgxpool.Connect(context.Background(), dburl)
 	if err != nil {
-		logFatal.Fatal("Unable to connect to database:", err)
+		logFatal("Unable to connect to database:", err)
 	}
 	return pool
 }

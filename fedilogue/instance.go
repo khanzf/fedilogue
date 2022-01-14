@@ -54,7 +54,7 @@ func BuildClient(endpoint string) http.Client {
 		proxyuri := fmt.Sprintf("socks5://%s:%d", settings.Proxies[ridx].Host, settings.Proxies[ridx].Port)
 		proxy, err := url.Parse(proxyuri)
 		if err != nil {
-			logFatal.Fatal("Error: ", err)
+			logFatal("Error: ", err)
 		}
 		tr.Proxy = http.ProxyURL(proxy)
 	}
@@ -175,7 +175,7 @@ func LogInstance(endpoint string, o shared.RunningInstance) bool {
 
 	_, err = pool.Exec(context.Background(), "INSERT INTO instances (endpoint, state, software) VALUES($1, $2, $3)", endpoint, "", o.Software)
 	if err != nil {
-		logWarn("Error inserting %s into `instances`: "+endpoint, err)
+		logWarn("Error inserting ", endpoint+" into `instances`: ", err)
 		return true
 	}
 

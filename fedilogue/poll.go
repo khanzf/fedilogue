@@ -94,7 +94,7 @@ func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
 		req, err := http.NewRequest("GET", api_timeline, nil)
 		req.Header.Set("User-Agent", "Tusky")
 		if err != nil {
-			logFatal.Fatal("Unable to create new request for "+endpoint+": ", err)
+			logFatal("Unable to create new request for "+endpoint+": ", err)
 			return
 		}
 

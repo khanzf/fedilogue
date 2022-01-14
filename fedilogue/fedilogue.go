@@ -19,7 +19,7 @@ var ri_mutex = &sync.Mutex{}
 
 func startpprof() {
 	logInfo("Starting http/pprof on :7777")
-	logFatal.Fatal(http.ListenAndServe("127.0.0.1:7777", nil))
+	logFatal(http.ListenAndServe("127.0.0.1:7777", nil))
 }
 
 func statusReportHandler() {

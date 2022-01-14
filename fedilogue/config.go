@@ -57,15 +57,15 @@ func stringexists(needle string, haystack []string) bool {
 func getSettings() {
 	c, err := ioutil.ReadFile("config.jsonc")
 	if err != nil {
-		logFatal.Fatal("Unable to open config.jsonc, exiting: ", err)
+		logFatal("Unable to open config.jsonc, exiting: ", err)
 	}
 	jsoncbin := jsonc.ToJSON(c) // Calling jsonc.ToJSON() to convert JSONC to JSON
 	if jsonc.Valid(jsoncbin) == false {
-		logFatal.Fatal("Invalid jsonc, exiting.")
+		logFatal("Invalid jsonc, exiting.")
 	}
 
 	err = json.Unmarshal(jsoncbin, &settings)
 	if err != nil {
-		logFatal.Fatal("Unable to parse config.jsonc, exiting: ", err)
+		logFatal("Unable to parse config.jsonc, exiting: ", err)
 	}
 }
