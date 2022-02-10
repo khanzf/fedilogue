@@ -45,7 +45,7 @@ CREATE USER fedilogue WITH PASSWORD 'yoursecurepassword';
 CREATE DATABASE fedilogue OWNER fedilogue;
 ```
 
-Set the environment variable 
+Set the environment variable
 
 ```
 export DATABASE_URL="postgres://fedilogue:yoursecurepassword@localhost/fedilogue"
