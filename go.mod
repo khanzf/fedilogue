@@ -9,6 +9,8 @@ require (
 	muzzammil.xyz/jsonc v0.0.0-20201229145248-615b0916ca38
 )
 
+require github.com/gorilla/websocket v1.4.2
+
 require (
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/gorilla/css v1.0.0 // indirect

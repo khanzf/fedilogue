@@ -3,12 +3,71 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
+	"log"
+	// Must be removed later
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/gorilla/websocket"
 	"gitlab.com/khanzf/fedilogue/shared"
 )
+
+func StreamPleroma(endpoint string) {
+	wss_url := "wss://" + endpoint + "/api/v1/streaming/?stream=public"
+	var pleromaHeader shared.PleromaStreamHeader
+	var newactivity shared.ReportActivity
+	var err error
+
+	for {
+		var tries int
+		var ws *websocket.Conn
+		for tries = 0; tries < 10; tries++ {
+			ws, _, err = websocket.DefaultDialer.Dial(wss_url, nil)
+			if err != nil {
+				continue
+			}
+			break
+		}
+
+		if tries == 10 {
+			logWarn("Unable to connect to " + endpoint + " after 10 tries, exiting")
+			return
+		}
+
+		for {
+			_, p, err := ws.ReadMessage()
+			if err != nil {
+				log.Fatal(err)
+				break
+			}
+
+			err = json.Unmarshal(p, &pleromaHeader)
+			if err != nil {
+				logDebug("Unable to parse data from " + endpoint + ", but still connected.")
+				break
+			}
+
+			switch pleromaHeader.Event {
+			case "update":
+				err = json.Unmarshal([]byte(pleromaHeader.Payload), &newactivity)
+				if err != nil {
+					logDebug("Unable to parse data from " + endpoint + ", but still connected.")
+					break
+				}
+				go check_activity(newactivity.Uri)
+			default:
+				continue
+			}
+
+		}
+
+		ws.Close()
+		time.Sleep(time.Minute * 10)
+
+	}
+}
 
 func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 	stream_client := BuildClient(endpoint)
@@ -16,9 +75,9 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 	var oauthData OAuth
 	var retry bool
 
-	for {
+	api_timeline := "https://" + endpoint + "/api/v1/streaming/public"
 
-		api_timeline := "https://" + endpoint + "/api/v1/streaming/public"
+	for {
 		req, err := http.NewRequest("GET", api_timeline, nil)
 		req.Header.Set("User-Agent", "Tusky")
 		if err != nil {
@@ -113,7 +172,7 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 			}
 		}
 		if retry == true {
-			time.Sleep(time.Minute * 30)
+			time.Sleep(time.Minute * 10)
 		} else {
 			break
 		}

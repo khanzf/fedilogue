@@ -40,6 +40,11 @@ type ReportActivity struct {
 	normalized string
 }
 
+type PleromaStreamHeader struct {
+	Event   string `json:"event"`
+	Payload string `json:"payload"`
+}
+
 type AccountType struct {
 	Acct         string `json:"acct"`
 	Avatar       string `json:"avatar"`
