@@ -23,7 +23,7 @@ Fedilogue can retrieve Notes (posts) from any instance that supports the Activit
 
 ### Go version
 
-This code was written on Go 1.16.
+This code was written on Go 1.17.
 
 ### Build Fedilogue
 
