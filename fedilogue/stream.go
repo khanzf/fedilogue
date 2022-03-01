@@ -3,8 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
-	"fmt"
-	"log"
+
 	// Must be removed later
 	"net/http"
 	"strings"
@@ -39,7 +38,7 @@ func StreamPleroma(endpoint string) {
 		for {
 			_, p, err := ws.ReadMessage()
 			if err != nil {
-				log.Fatal(err)
+				logWarn(err)
 				break
 			}
 
@@ -62,10 +61,8 @@ func StreamPleroma(endpoint string) {
 			}
 
 		}
-
 		ws.Close()
 		time.Sleep(time.Minute * 10)
-
 	}
 }
 
