@@ -35,9 +35,6 @@ type UserInfo struct {
 	Url               string        `"json:Url"`
 	Icon              ImageData     `"json:icon"`
 	Image             ImageData     `"json:image"`
-
-	//	ManuallyApprovesFollowers	string	`"json:manuallyApprovesFollowers"`
-	//	Discoverable	bool	`"json:discoverable"`
 }
 
 type PostInfo struct {

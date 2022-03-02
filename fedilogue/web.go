@@ -1,17 +1,13 @@
 package main
 
 import (
-	//	"crypto/sha1"
 	"encoding/json"
 	"fmt"
-
-	//	"html"
 	"io/ioutil"
 	"log"
 	"net/http"
 	"os"
 	"strings"
-	//	"time"
 )
 
 // CreateObject - Used by post web receiver
@@ -32,10 +28,6 @@ type AnnounceObject struct {
 	Type   string   `json:"type"`
 	Object string   `json:"object"`
 }
-
-/*
-{"@context": "https://www.w3.org/ns/activitystreams", "type": "Announce", "to": ["https://relay.101010.pl/followers"], "actor": "https://relay.101010.pl/actor", "object": "https://social.tchncs.de/users/keara/statuses/107594176486878867", "id": "https://relay.101010.pl/activities/7666bbe3-4448-4d99-919c-a618e0a912e9"}
-*/
 
 // RelayBase - The base object used by web receiver
 type RelayBase struct {
