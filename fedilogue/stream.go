@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"encoding/json"
 
-	// Must be removed later
 	"net/http"
 	"strings"
 	"time"
