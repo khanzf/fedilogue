@@ -63,7 +63,6 @@ type PostJson struct {
 	Content      string    `json:"content"`
 	Conversation string    `json:"conversation"`
 	Published    time.Time `json:"published"`
-	Source       string    `json:"source"`
 	Summary      string    `json:"summary"`
 	Tag          []TagType `json:"tag"`
 	To           []string  `json:"to"`
@@ -77,6 +76,7 @@ type PostJson struct {
 }
 
 func check_activity(uri string) {
+	logDebug("Retrieving: " + uri)
 	var activityjson PostJson
 
 	// Ignore invalid URIs
@@ -88,6 +88,7 @@ func check_activity(uri string) {
 
 	o, _ := GetRunner(activityjson.instance)
 	if o.Banned == true {
+		logDebug("Ignoring banned instance: ", uri)
 		return // Banned instance
 	}
 
@@ -95,6 +96,7 @@ func check_activity(uri string) {
 	o.Recentactivities.Mu.Lock()
 	i, _ := o.Recentactivities.Contains(uri)
 	if i != -1 {
+		logDebug("Ignoring recent request: ", uri)
 		o.Recentactivities.Mu.Unlock()
 		return
 	}
@@ -105,6 +107,7 @@ func check_activity(uri string) {
 	selectRet := pool.QueryRow(context.Background(), "SELECT FROM activities WHERE document->>'id' = $1", uri)
 	err := selectRet.Scan()
 	if err == nil {
+		logDebug("Already in database, ignoring: ", uri)
 		return
 	}
 
@@ -114,17 +117,26 @@ func check_activity(uri string) {
 
 	resp, err := DoTries(&o, req)
 	if err != nil {
+		logDebug("Gave up after multiple tries: ", uri)
+		return
+	}
+
+	if resp.StatusCode != 200 {
+		logDebug("Non-200 response code for ", uri, " was ", resp.StatusCode)
+		resp.Body.Close()
 		return
 	}
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
+		logDebug("Failed to read the reply: ", uri)
 		return
 	}
 	resp.Body.Close()
 	jsondocument = string(body)
 	err = json.Unmarshal(body, &activityjson)
 	if err != nil {
+		logDebug("Failed to Unmarshal, err: ", err, " uri: ", uri)
 		return
 	}
 
@@ -143,6 +155,7 @@ func check_activity(uri string) {
 	// This must be done BEFORE the `INSERT INTO activities'` below
 	actorjson := check_actor(activityjson.AttributedTo)
 	if actorjson == nil {
+		logDebug("Failed to add actor, dropping post: ", uri)
 		return
 	}
 	if actorjson.bot || o.Alwaysbot {

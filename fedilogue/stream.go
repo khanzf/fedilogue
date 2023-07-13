@@ -35,6 +35,7 @@ func StreamPleroma(endpoint string) {
 		}
 
 		for {
+			logDebug("Starting loop for ", endpoint)
 			_, p, err := ws.ReadMessage()
 			if err != nil {
 				logWarn(err)
@@ -55,10 +56,17 @@ func StreamPleroma(endpoint string) {
 					break
 				}
 				go check_activity(newactivity.Uri)
+				matchset := re.FindStringSubmatch(newactivity.Uri)
+				if matchset != nil {
+					newinstance := matchset[1]
+					logDebug("Checking new instance from Pleroma Stream: ", newinstance)
+					go CheckInstance(newinstance, endpoint)
+				}
 			default:
+				logDebug("Unimplemented pleroma stream activity: ", pleromaHeader.Event)
 				continue
 			}
-
+			logDebug("Ending loop for ", endpoint)
 		}
 		ws.Close()
 		time.Sleep(time.Minute * 10)
@@ -164,6 +172,7 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 			matchset := re.FindStringSubmatch(newactivity.Uri)
 			if matchset != nil {
 				newinstance := matchset[1]
+				logDebug("Checking new instance from Mastodon Stream: ", newinstance)
 				go CheckInstance(newinstance, endpoint)
 			}
 		}

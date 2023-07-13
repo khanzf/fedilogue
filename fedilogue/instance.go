@@ -72,11 +72,12 @@ func GetRunner(endpoint string) (shared.RunningInstance, bool) {
 		selectRet := pool.QueryRow(context.Background(), "SELECT banned, alwaysbot FROM instances WHERE endpoint = $1", endpoint)
 		err := selectRet.Scan(&o.Banned, &o.Alwaysbot)
 		if err != nil {
-			logWarn("There is a database connection issue")
+			logDebug("Did not find instance in database: ", endpoint)
 		}
 		if o.Banned == true {
 			logInfo("Banned instance: ", endpoint)
 		} else {
+			logDebug("Building runner for: ", endpoint)
 			o.Client = BuildClient(endpoint)
 			o.Status = shared.KEEPALIVE
 			o.Recentactivities = shared.NewUniqueFifo(10)
@@ -183,6 +184,7 @@ func LogInstance(endpoint string, o shared.RunningInstance) bool {
 }
 
 func CheckInstance(newinstance string, callerEndpoint string) {
+	logDebug("checkInstance for ", newinstance)
 	if settings.Crawl == true {
 		// Skip over this if its the same as the endpoint or empty
 		if newinstance == callerEndpoint || newinstance == "" {
@@ -239,6 +241,7 @@ func StartInstance(endpoint string) {
 	// Check if exists. If so, get the object. If not, create it
 	o, _ := GetRunner(endpoint)
 	if o.Banned == true {
+		logInfo("Ignoring banned instance: ", endpoint)
 		return // banned instance
 	}
 
