@@ -1,6 +1,6 @@
 module gitlab.com/khanzf/fedilogue
 
-go 1.17
+go 1.20
 
 require (
 	github.com/go-fed/httpsig v1.1.0
