@@ -40,9 +40,11 @@ func StatusReport() {
 
 	mastodon := 0
 	pleroma := 0
+	misskey := 0
 	other := 0
 	ri_mutex.Lock()
-	for _, o := range runninginstances {
+	for i, o := range runninginstances {
+		logDebug("Software ", o.Software, " Status: ", o.Status, " instance ", i)
 		if o.Status == 200 {
 			running = running + 1
 		} else if o.Status == 607 { // Keepalive
@@ -55,12 +57,14 @@ func StatusReport() {
 			mastodon = mastodon + 1
 		} else if o.Software == "pleroma" && o.Status == 200 {
 			pleroma = pleroma + 1
+		} else if o.Software == "misskey" && o.Status == 200 {
+			misskey = misskey + 1
 		} else if o.Status == 200 {
 			other = other + 1
 		}
 	}
 	ri_mutex.Unlock()
-	logInfo("Running:", running, " Keepalive:", keepalive, " Unsupported:", unsupported, " M:", mastodon, ",P:", pleroma, ",O:", other)
+	logInfo("Running:", running, " Keepalive:", keepalive, " Unsupported:", unsupported, " Ma:", mastodon, ",P:", pleroma, ",Mi:", misskey, ",O:", other)
 }
 
 func main() {

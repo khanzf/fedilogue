@@ -34,6 +34,13 @@ func StreamPleroma(endpoint string) {
 			return
 		}
 
+		ri_mutex.Lock()
+		m := runninginstances[endpoint]
+		m.Status = shared.RUNNING
+		m.LastRun = "Streaming"
+		runninginstances[endpoint] = m
+		ri_mutex.Unlock()
+
 		for {
 			logDebug("Starting loop for ", endpoint)
 			_, p, err := ws.ReadMessage()
