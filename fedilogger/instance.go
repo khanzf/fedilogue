@@ -256,6 +256,7 @@ func StartInstance(endpoint string) {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
+		StreamMisskey(endpoint)
 	} else {
 		o.Status = 605
 		UpdateRunner(endpoint, o)
