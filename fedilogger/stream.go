@@ -155,12 +155,12 @@ func StreamPleroma(endpoint string) {
 			return
 		}
 
-		//		ri_mutex.Lock()
-		//		m := runninginstances[endpoint]
-		//		m.Status = shared.RUNNING
-		//		m.LastRun = "Streaming"
-		//		runninginstances[endpoint] = m
-		//		ri_mutex.Unlock()
+		ri_mutex.Lock()
+		m := runninginstances[endpoint]
+		m.Status = shared.RUNNING
+		m.LastRun = "Streaming"
+		runninginstances[endpoint] = m
+		ri_mutex.Unlock()
 
 		for {
 			logDebug("Starting Pleroma Stream loop for ", endpoint)
@@ -264,7 +264,7 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 		s := bufio.NewScanner(resp.Body)
 		var name string
 		for s.Scan() {
-			logDebug("Ending Mastodon stream loop for ", endpoint)
+			logDebug("Starting Mastodon stream loop for ", endpoint)
 			line := s.Text()
 			token := strings.SplitN(line, ":", 2)
 			var newactivity shared.ReportActivity

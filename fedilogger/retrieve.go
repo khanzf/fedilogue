@@ -263,7 +263,9 @@ func check_actor(uri string) *ActorJson {
 		logWarn("Unable to unmarshal body from ", uri)
 		return nil // Unable to unmarshal body of message
 	}
+	o.Recentactors.Mu.Lock()
 	o.Recentactors.Add(uri, actorjson)
+	o.Recentactors.Mu.Unlock()
 
 	var bot bool
 	if actorjson.Type == "Service" {
@@ -278,6 +280,8 @@ func check_actor(uri string) *ActorJson {
 		return nil // Unable to insert actor
 	}
 
+	o.Recentactors.Mu.Lock()
 	o.Recentactors.Add(uri, actorjson)
+	o.Recentactors.Mu.Unlock()
 	return actorjson // Successful
 }
