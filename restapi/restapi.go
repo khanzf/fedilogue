@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/go-echarts/go-echarts/v2/charts"
+	"github.com/go-echarts/go-echarts/v2/opts"
+	"github.com/go-echarts/go-echarts/v2/types"
 	"github.com/jackc/pgx/v4"
 )
 
@@ -39,7 +42,7 @@ func enableCors(w *http.ResponseWriter) {
 
 func runMetrics() {
 	hashtagtotal := runTrendingHashtags()
-	wordstotal := runTrendingWords()
+	wordstotal := make(map[string]interface{})
 
 	totalJson := make(map[string]interface{})
 	totalJson["hashtags"] = hashtagtotal
@@ -55,12 +58,11 @@ func runMetrics() {
 }
 
 func runTrendingHashtags() map[string]interface{} {
-	sql := `SELECT UNNEST(activities.hashtags) as hashtags, count(actors.id) 
-from activities 
-LEFT JOIN actors ON activities.document->>'attributedTo'=actors.document->>'id' 
-WHERE actors.bot=false 
-AND activities.identifiedat > LOCALTIMESTAMP - INTERVAL '30 MINUTES'
-GROUP BY hashtags ORDER BY count DESC LIMIT 20;`
+
+	sql := `WITH taglist AS (SELECT DISTINCT unnest(hashtags) AS tag, activities.document->>'attributedTo' AS attributed
+	FROM activities JOIN actors ON activities.document->>'attributedTo'=actors.document->>'id'
+	WHERE actors.bot=False AND activities.identifiedAt > NOW() - INTERVAL '30 MINUTES')
+	SELECT tag, COUNT(*) FROM taglist GROUP BY tag ORDER BY count DESC LIMIT 100;`
 
 	rows, err := pool.Query(context.Background(), sql)
 	if err != nil {
@@ -94,6 +96,7 @@ GROUP BY hashtags ORDER BY count DESC LIMIT 20;`
 }
 
 func runTrendingWords() map[string]interface{} {
+
 	sql := `WITH popular_words AS (
 	select word FROM ts_stat(
 		'
@@ -330,6 +333,52 @@ func getGlobalStats(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "%s", stringarray)
 }
 
+func generateLineItems(counts []int) []opts.LineData {
+	items := make([]opts.LineData, 0)
+	for i := 0; i < len(counts); i++ {
+		items = append(items, opts.LineData{Value: counts[i]})
+	}
+	return items
+}
+
+func getGlobalGraph(w http.ResponseWriter, r *http.Request) {
+
+	rows, err := pool.Query(context.Background(), `select date_trunc('hour', identifiedat) as "HOURTIME", COUNT(*) from activities WHERE date_trunc('hour', identifiedat) > NOW() - interval '24 hour' AND date_trunc('hour', identifiedat) < date_trunc('hour', NOW()) group by "HOURTIME"`)
+
+	if err != nil {
+		panic(err)
+	}
+
+	defer rows.Close()
+
+	var timestamp time.Time
+	var count int
+	dates := []string{}
+	counts := []int{}
+
+	for rows.Next() {
+		err = rows.Scan(&timestamp, &count)
+		if err != nil {
+			panic(err)
+		}
+		dates = append(dates, timestamp.Format("2006-01-02 15:04:05"))
+		counts = append(counts, count)
+	}
+
+	line := charts.NewLine()
+	line.SetGlobalOptions(
+		charts.WithInitializationOpts(opts.Initialization{Theme: types.ThemeWesteros}),
+		charts.WithTitleOpts(opts.Title{
+			Title: "Posts Across the Fediverse",
+		}))
+
+	line.SetXAxis(dates).
+		AddSeries("Post Count", generateLineItems(counts)).
+		SetSeriesOptions(charts.WithLineChartOpts(opts.LineChart{Smooth: false}))
+
+	line.Render(w)
+}
+
 func main() {
 	pool = getDbPool()
 
@@ -347,6 +396,7 @@ func main() {
 	http.HandleFunc("/api/v1/instance/stats", getInstanceStats)
 	http.HandleFunc("/api/v1/actor/stats", getActorStats)
 	http.HandleFunc("/api/v1/global/stats", getGlobalStats)
+	http.HandleFunc("/api/v1/global/graph", getGlobalGraph)
 	log.Print("Starting HTTP inbox on port http://0.0.0.0:6431")
 	log.Fatal(http.ListenAndServe("0.0.0.0:6431", nil))
 }
