@@ -1,8 +1,6 @@
-version: "3.9"
-
 services:
   fedilogue:
-    build: fedilogue/
+    build: fedilogger/
     depends_on:
       - db
     ports:
@@ -11,11 +9,14 @@ services:
     build: restapi/
     ports:
       - "127.0.0.1:6431:6432"
+    environment:
+      POSTGRES_USER: $PGUSER
+      POSTGRES_PASSWORD: $PGPASS
+      POSTGRES_DB: $PGDATABASE
     depends_on:
       - db
   db:
     image: postgres:alpine
-    restart: always
     environment:
       POSTGRES_USER: $PGUSER
       POSTGRES_PASSWORD: $PGPASS
