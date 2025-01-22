@@ -30,8 +30,6 @@ type MisskeyNoteBody struct {
 	Id  string `json:"id"`  // Local note
 }
 
-//////////////////////////////
-
 type MisskeyRequest struct {
 	Type string             `json:"type"`
 	Body MisskeyRequestBody `json:"body"`
@@ -204,7 +202,6 @@ func StreamPleroma(endpoint string) {
 func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 	stream_client := BuildClient(endpoint)
 
-	var oauthData OAuth
 	var retry bool
 
 	api_timeline := "https://" + endpoint + "/api/v1/streaming/public"
@@ -215,26 +212,6 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 		if err != nil {
 			logFatal("Unable to create new request for " + endpoint + ", exiting.")
 			return
-		}
-
-		for _, extaccount := range settings.Externalaccounts {
-			if extaccount.Endpoint == endpoint {
-				get_client(endpoint, o)
-
-				err = get_client(endpoint, o)
-				if err != nil {
-					logWarn("Unable to register client: ", err)
-				}
-
-				oauthData, err = oauth_login(endpoint, o, extaccount.Username, extaccount.Password)
-				if err != nil {
-					logWarn("Unable to login: ", err)
-					return
-				}
-
-				req.Header.Add("Authorization", oauthData.Access_token)
-
-			}
 		}
 
 		var resp *http.Response

@@ -57,30 +57,6 @@ func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
 	var client_id string
 	var client_secret string
 	var oauthData OAuth
-	var err error
-
-	for _, extaccount := range settings.Externalaccounts {
-		if extaccount.Endpoint == endpoint {
-			use_auth = true
-			o, _ := GetRunner(endpoint)
-			if o.Banned == true {
-				return // banned endpoint
-			}
-			err = get_client(endpoint, &o)
-			if err != nil {
-				logErr("Unable to register client for "+endpoint+": ", err)
-				return
-			}
-
-			oauthData, err = oauth_login(endpoint, &o, extaccount.Username, extaccount.Password)
-			if err != nil {
-				logErr("Unable to login to "+endpoint+": ", err)
-				return
-			}
-			last_refresh = time.Now().Unix()
-
-		}
-	}
 
 	for {
 		ri_mutex.Lock()

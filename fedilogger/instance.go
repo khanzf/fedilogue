@@ -3,11 +3,8 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"math/rand"
 	"net"
 	"net/http"
-	"net/url"
 	"time"
 
 	"gitlab.com/khanzf/fedilogue/shared"
@@ -46,17 +43,6 @@ func BuildClient(endpoint string) http.Client {
 		}).DialContext,
 	}
 	client := http.Client{Transport: tr}
-
-	if len(settings.Proxies) >= 1 {
-		rand.Seed(time.Now().Unix())
-		ridx := rand.Intn(len(settings.Proxies))
-		proxyuri := fmt.Sprintf("socks5://%s:%d", settings.Proxies[ridx].Host, settings.Proxies[ridx].Port)
-		proxy, err := url.Parse(proxyuri)
-		if err != nil {
-			logFatal("Error: ", err)
-		}
-		tr.Proxy = http.ProxyURL(proxy)
-	}
 
 	return client
 }
@@ -152,6 +138,32 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 		}
 	}
 
+	// Check for Lemmy (With Json)
+	lemmy_nodeinfo_uri := "https://" + endpoint + "/nodeinfo/2.1"
+	req, _ = http.NewRequest("GET", lemmy_nodeinfo_uri, nil)
+	req.Header.Set("User-Agent", "Tusky")
+
+	lemmy_api_resp, err := DoTries(&o, req)
+	if err != nil {
+		o.Software = "Unsupported"
+		return o
+	} else {
+		defer lemmy_api_resp.Body.Close()
+	}
+
+	if lemmy_api_resp.StatusCode == 200 {
+		err = json.NewDecoder(lemmy_api_resp.Body).Decode(&nodeinfo)
+		if err == nil {
+			logDebug("Found a new Lemmy instance: " + endpoint)
+			o.Software = nodeinfo.Software.Name
+			o.Version = nodeinfo.Software.Version
+			o.LastRun = time.Now().Format(time.RFC3339)
+			defer lemmy_api_resp.Body.Close()
+			return o
+		}
+	}
+
+	// Unsupported Software
 	o.Software = "Unsupported"
 	o.Version = "Unknown"
 
