@@ -11,7 +11,8 @@ var pool *pgxpool.Pool
 
 func getDbPool() *pgxpool.Pool {
 	// Setup Database
-	pool, err := pgxpool.Connect(context.Background(), os.Getenv("DATABASE_URL"))
+	dburl := "postgres://" + os.Getenv("POSTGRES_USER") + ":" +u os.Getenv("POSTGRES_PASSWORD") + "@" + os.Getenv("POSTGRES_HOSTNAME") + "/" + os.Getenv("POSTGRES_DB")
+	pool, err := pgxpool.Connect(context.Background(), dburl)
 	if err != nil {
 		log.Fatal("Unable to connect to database:", err)
 	}
