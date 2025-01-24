@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"os"
 
-	"gitlab.com/khanzf/fedilogue/shared"
+	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 type OAuth struct {

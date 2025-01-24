@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/khanzf/fedilogue/shared"
+	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 func TestBuildClient(t *testing.T) {

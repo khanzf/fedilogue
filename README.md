@@ -1,5 +1,5 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![Go Report Card](https://goreportcard.com/badge/gitlab.com/khanzf/fedilogue)](https://goreportcard.com/report/gitlab.com/khanzf/fedilogue)
+[![Go Report Card](https://goreportcard.com/badge/git.farhan.codes/farhan/fedilogue)](https://goreportcard.com/report/git.farhan.codes/farhan/fedilogue)
 
 
 # Fedilogue
@@ -28,7 +28,7 @@ This code was written on Go 1.17.
 ### Build Fedilogue
 
 ```
-git clone https://gitlab.com/khanzf/fedilogue
+git clone https://git.farhan.codes/farhan/fedilogue
 cd fedilogue/fedilogue
 go build
 ```

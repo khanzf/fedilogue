@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/microcosm-cc/bluemonday"
-	"gitlab.com/khanzf/fedilogue/shared"
+	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 // Current instances

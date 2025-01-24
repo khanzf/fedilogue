@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"gitlab.com/khanzf/fedilogue/shared"
+	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 type ImageData struct {

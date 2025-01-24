@@ -1,7 +1,11 @@
-FROM golang:alpine
+FROM golang:latest AS build
+WORKDIR /build
+COPY go.mod go.sum .
+RUN go mod download
+COPY . .
+RUN go build .
+
+FROM alpine:latest
 WORKDIR /app
-COPY fedilogger fedilogger
-RUN ls -la ./
-RUN pwd
-ENV DATABASE_URL "postgres://$PGUSER:$PGPASSWORD@db/$PGDATABASE"
-CMD ["/app/fedilogger"]
+COPY --from=build /build/fedilogger /app/fedilogger
+ENTRYPOINT ["/app/restapi"]

@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
-	"gitlab.com/khanzf/fedilogue/shared"
+	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 type MisskeyReply struct {
