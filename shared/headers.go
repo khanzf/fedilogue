@@ -70,21 +70,6 @@ type RunningInstance struct {
 	Recentactors     *UniqueFifo `json:"-"`
 }
 
-type NodeInfoSoftware struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-}
-
-type NodeInfo struct {
-	Software NodeInfoSoftware `json:"software"`
-}
-
-//type ResponseBack struct {
-///Type             string                     `json:"Type"`
-//Message          string                     `json:"Message"`
-//	RunningInstances map[string]RunningInstance `json:"RunningInstances"`
-///}
-
 type Userinfo struct {
 	Id                        string `"json:id"`
 	Type                      string `"json:type"`
@@ -99,4 +84,22 @@ type Userinfo struct {
 	Url                       string `"json:Url"`
 	ManuallyApprovesFollowers string `"json:manuallyApprovesFollowers"`
 	Discoverable              string `"json:discoverable"`
+}
+
+type SoftwareActualNodeInfo struct {
+	Name string `json:"name"`
+	Version string `json:"version"`
+}
+
+type ActualNodeInfo struct {
+	Software SoftwareActualNodeInfo `json:"software"`
+}
+
+type WellKnownNodeInfoLinks struct {
+	Rel string `json:"rel"`
+	Href string `json:"href"`
+}
+
+type WellKnownNodeInfo struct {
+	Links []WellKnownNodeInfoLinks `json:"links"`
 }
