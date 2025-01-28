@@ -7,5 +7,5 @@ RUN go build .
 
 FROM alpine:latest
 WORKDIR /app
-COPY --from=build /build/fedilogger /app/fedilogger
-ENTRYPOINT ["/app/restapi"]
+COPY --from=build /build/fedilogue /app/fedilogue
+ENTRYPOINT ["/app/fedilogue"]

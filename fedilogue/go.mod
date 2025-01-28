@@ -1,4 +1,4 @@
-module git.farhan.codes/farhan/fedilogue/fedilogger
+module git.farhan.codes/farhan/fedilogue/fedilogue
 
 go 1.23.5
 
