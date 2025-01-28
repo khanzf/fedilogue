@@ -3,15 +3,16 @@ package main
 import (
 	"os"
 	"context"
-	"github.com/jackc/pgx/v4/pgxpool"
 	"log"
+	"fmt"
+	"github.com/jackc/pgx/v4/pgxpool"
 )
 
 var pool *pgxpool.Pool
 
 func getDbPool() *pgxpool.Pool {
 	// Setup Database
-	dburl := "postgres://" + os.Getenv("POSTGRES_USER") + ":" + os.Getenv("POSTGRES_PASSWORD") + "@" + os.Getenv("POSTGRES_HOSTNAME") + "/" + os.Getenv("POSTGRES_DB")
+	dburl := fmt.Sprintf("postgres://%s:%s@%s/%s", os.Getenv("POSTGRES_USER"), os.Getenv("POSTGRES_PASSWORD"), os.Getenv("POSTGRES_HOSTNAME"), os.Getenv("POSTGRES_DB"))
 	pool, err := pgxpool.Connect(context.Background(), dburl)
 	if err != nil {
 		log.Fatal("Unable to connect to database:", err)
