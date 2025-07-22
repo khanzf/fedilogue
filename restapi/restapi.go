@@ -184,21 +184,17 @@ func getSearch(w http.ResponseWriter, r *http.Request) {
 	if exists_search && searchKey != "" {
 		if offsetKey == -1 {
 			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' WHERE activities.normalized_tsvector @@ plainto_tsquery($1) ORDER BY activities.id DESC LIMIT 10"
-			log.Println("Running query: \"", queryString, "\" ", searchKey)
 			rows, err = pool.Query(context.Background(), queryString, searchKey)
 		} else {
 			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance, FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' WHERE activities.normalized_tsvector @@ plainto_tsquery($1) AND activities.id < $2 ORDER BY activities.id DESC LIMIT 10"
-			log.Println("Running query: \"", queryString, "\" ", searchKey, offsetKey)
 			rows, err = pool.Query(context.Background(), queryString, searchKey, offsetKey)
 		}
 	} else {
 		if offsetKey == -1 {
 			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' ORDER BY activities.id DESC LIMIT 10"
-			log.Println("Running query: \"", queryString, "\" ", queryString)
 			rows, err = pool.Query(context.Background(), queryString)
 		} else {
 			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' AND activities.id < $1 ORDER BY activities.id DESC LIMIT 10"
-			log.Println("Running query: \"", queryString, "\" ", offsetKey)
 			rows, err = pool.Query(context.Background(), queryString, offsetKey)
 		}
 	}
@@ -210,7 +206,8 @@ func getSearch(w http.ResponseWriter, r *http.Request) {
 
 	var earliestid int
 	earliestid = 0
-	var activitiesJson []map[string]json.RawMessage
+	activitiesJson := []map[string]json.RawMessage{}
+
 	for rows.Next() {
 		var id int
 		var activityRaw string

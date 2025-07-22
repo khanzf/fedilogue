@@ -3,7 +3,7 @@ module git.farhan.codes/farhan/fedilogue/restapi
 go 1.23.5
 
 require (
-	github.com/go-echarts/go-echarts/v2 v2.4.6
+	github.com/go-echarts/go-echarts/v2 v2.6.1
 	github.com/jackc/pgx/v4 v4.18.3
 	muzzammil.xyz/jsonc v1.0.0
 )
@@ -17,6 +17,6 @@ require (
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/pgtype v1.14.4 // indirect
 	github.com/jackc/puddle v1.3.0 // indirect
-	golang.org/x/crypto v0.32.0 // indirect
-	golang.org/x/text v0.21.0 // indirect
+	golang.org/x/crypto v0.40.0 // indirect
+	golang.org/x/text v0.27.0 // indirect
 )
