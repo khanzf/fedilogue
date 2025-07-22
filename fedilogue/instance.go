@@ -239,13 +239,12 @@ func StartInstance(endpoint string) {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
-		//		PollMastodonPleroma(endpoint, &o)
 		StreamPleroma(endpoint)
 	} else if o.Software == "mastodon" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
-		StreamMastodon(endpoint, &o)
+		PollMastodonPleroma(endpoint, &o)
 	} else if o.Software == "misskey" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
