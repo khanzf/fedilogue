@@ -8,4 +8,5 @@ RUN go build .
 FROM alpine:latest
 WORKDIR /app
 COPY --from=build /build/restapi /app/restapi
+RUN apk add --no-cache libc6-compat
 ENTRYPOINT ["/app/restapi"]

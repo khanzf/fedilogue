@@ -5,7 +5,8 @@ RUN go mod download
 COPY . .
 RUN go build .
 
-FROM alpine:latest
+FROM alpine:latest AS app
 WORKDIR /app
+RUN apk add --no-cache libc6-compat
 COPY --from=build /build/fedilogue /app/fedilogue
 ENTRYPOINT ["/app/fedilogue"]
