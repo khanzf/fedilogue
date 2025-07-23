@@ -63,10 +63,15 @@ func runMetrics() {
 
 func runTrendingHashtags() map[string]interface{} {
 
-	sql := `WITH taglist AS (SELECT DISTINCT unnest(hashtags) AS tag, activities.document->>'attributedTo' AS attributed
-	FROM activities JOIN actors ON activities.document->>'attributedTo'=actors.document->>'id'
-	WHERE actors.bot=False AND activities.identifiedAt > NOW() - INTERVAL '30 MINUTES')
-	SELECT tag, COUNT(*) FROM taglist GROUP BY tag ORDER BY count DESC LIMIT 100;`
+
+	sql := `SELECT hashtag, COUNT(*) as hashtag_count
+		FROM activities
+		JOIN actors ON activities.document->>'attributedTo'=actors.document->>'id', unnest(hashtags) as hashtag
+		WHERE activities.identifiedAt > NOW() - INTERVAL '30 MINUTES'
+		AND actors.bot=False
+		GROUP BY hashtag
+		ORDER BY hashtag_count DESC
+		LIMIT 20;`
 
 	rows, err := pool.Query(context.Background(), sql)
 	if err != nil {
