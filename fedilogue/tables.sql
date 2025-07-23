@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS activities (
 	id SERIAL PRIMARY KEY,
 	document JSONB,
 	normalized TEXT,
+	language VARCHAR(2),
 	identifiedat TIMESTAMP with time zone DEFAULT now(),
 	instance VARCHAR(1000) NOT NULL,
 	hashtags VARCHAR(140)[],

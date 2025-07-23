@@ -58,15 +58,17 @@ type PostJson struct {
 	InReplyTo string `json:"inReplyTo"`
 
 	normalized string
+	language   string
 	receivedAt time.Time `json:"created_at"`
 
-	Content      string    `json:"content"`
-	Conversation string    `json:"conversation"`
-	Published    time.Time `json:"published"`
-	Summary      string    `json:"summary"`
-	Tag          []TagType `json:"tag"`
-	To           []string  `json:"to"`
-	Type         string    `json:"type"`
+	Content      string      `json:"content"`
+	ContentMap  map[string]string `json:"contentMap,omitempty"`
+	Conversation string      `json:"conversation"`
+	Published    time.Time   `json:"published"`
+	Summary      string      `json:"summary"`
+	Tag          []TagType   `json:"tag"`
+	To           []string    `json:"to"`
+	Type         string      `json:"type"`
 
 	Actor        string `json:"actor"`
 	AttributedTo string `json:"attributedTo"`
@@ -169,13 +171,21 @@ func check_activity(uri string) {
 	activityjson.normalized = matchurl.ReplaceAllString(activityjson.normalized, "")
 	activityjson.normalized = spaceReg.ReplaceAllString(activityjson.normalized, " ")
 
+	// We just want the first language, rare that a Post has two languages
+	for language, _ := range activityjson.ContentMap {
+		activityjson.language = language
+		break
+	}
+
 	var hashtags []string
 	for _, tag := range activityjson.Tag {
 		if tag.Type == "Hashtag" {
 			hashtags = append(hashtags, strings.ToLower(tag.Name))
 		}
 	}
-	_, err = pool.Exec(context.Background(), "INSERT INTO activities (document, normalized, instance, hashtags, bot) VALUES($1, $2, $3, $4, $5)", jsondocument, activityjson.normalized, activityjson.instance, hashtags, activityjson.bot)
+	_, err = pool.Exec(context.Background(),
+		"INSERT INTO activities (document, normalized, instance, hashtags, language, bot) VALUES($1, $2, $3, $4, $5, $6)",
+		jsondocument, activityjson.normalized, activityjson.instance, hashtags, activityjson.language, activityjson.bot)
 	if err != nil {
 		logWarn("Error inserting ", uri, " into `activities`: ", err)
 		return
