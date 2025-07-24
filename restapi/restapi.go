@@ -17,7 +17,7 @@ import (
 
 type InstanceStatsJson struct {
 	Timestamp       time.Time `json:"timestamp"`
-	Instance        string    `json:"timestamp"`
+	Instance        string    `json:"instance"`
 	ActivitiesCount int       `json:"activitiescount"`
 	ActorsCount     int       `json:"actorscount"`
 }
@@ -62,12 +62,11 @@ func runMetrics() {
 }
 
 func runTrendingHashtags() map[string]interface{} {
-
-
 	sql := `SELECT hashtag, COUNT(*) as hashtag_count
 		FROM activities
 		JOIN actors ON activities.document->>'attributedTo'=actors.document->>'id', unnest(hashtags) as hashtag
 		WHERE activities.identifiedAt > NOW() - INTERVAL '30 MINUTES'
+		AND language='en'
 		AND actors.bot=False
 		GROUP BY hashtag
 		ORDER BY hashtag_count DESC
@@ -297,6 +296,9 @@ func getInstanceStats(w http.ResponseWriter, r *http.Request) {
 	var instance string
 	if exists {
 		instance = instanceKeys[0]
+	} else {
+		fmt.Fprintf(w, "{}")
+		return
 	}
 
 	instancestatsjson := &InstanceStatsJson{}
@@ -337,6 +339,9 @@ func getActorStats(w http.ResponseWriter, r *http.Request) {
 	var actor string
 	if exists {
 		actor = actorKeys[0]
+	} else {
+		fmt.Fprintf(w, "{}")
+		return
 	}
 
 	actorstatsjson := &ActorStatsJson{}
