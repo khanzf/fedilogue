@@ -173,6 +173,10 @@ func check_activity(uri string) {
 
 	// We just want the first language, rare that a Post has two languages
 	for language, _ := range activityjson.ContentMap {
+
+		if len(language) > 2 {
+			language = language[:2]
+		}
 		activityjson.language = language
 		break
 	}
@@ -184,7 +188,7 @@ func check_activity(uri string) {
 		}
 	}
 	_, err = pool.Exec(context.Background(),
-		"INSERT INTO activities (document, normalized, instance, hashtags, language, bot) VALUES($1, $2, $3, $4, $5, $6)",
+		"INSERT INTO activities (document, normalized, instance, hashtags, language, bot) VALUES($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING;",
 		jsondocument, activityjson.normalized, activityjson.instance, hashtags, activityjson.language, activityjson.bot)
 	if err != nil {
 		logWarn("Error inserting ", uri, " into `activities`: ", err)
@@ -284,7 +288,7 @@ func check_actor(uri string) *ActorJson {
 		actorjson.bot = o.Alwaysbot // default on host's classification
 	}
 
-	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance, bot) VALUES($1, $2, $3)", jsondocument, actorjson.instance, bot)
+	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance, bot) VALUES($1, $2, $3) ON CONFLICT DO NOTHING", jsondocument, actorjson.instance, bot)
 	if err != nil {
 		logWarn("Error inserting ", uri, " into `actors`: ", err)
 		return nil // Unable to insert actor
