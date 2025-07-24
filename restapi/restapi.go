@@ -167,6 +167,34 @@ func getTrending(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "%s", metricsText)
 }
 
+func getRandomPost(w http.ResponseWriter, r *http.Request) {
+	enableCors(&w)
+	setJsonType(&w)
+	queryString := "SELECT activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' WHERE normalized!='' AND actors.bot=false AND activities.identifiedat > current_timestamp - interval '60 minutes' ORDER BY RANDOM() LIMIT 1"
+	randomRow := pool.QueryRow(context.Background(), queryString)
+
+	var activityRaw string
+	var actorRaw string
+	var instance string
+	activityJson := make(map[string]interface{})
+
+	err := randomRow.Scan(&activityRaw, &actorRaw, &instance)
+	if err != nil {
+		logWarn("Unable to Scan")
+		return
+	}
+
+	activityJson["activity"] = json.RawMessage(activityRaw)
+	activityJson["instance"] = instance
+	activityJson["actor"] = json.RawMessage(actorRaw)
+
+	randomPostText, err := json.Marshal(activityJson)
+	if err != nil {
+		log.Fatalf("error marshaling combined activity 2: %v\n", err)
+	}
+	fmt.Fprintf(w, "%s", randomPostText)
+}
+
 func getSearch(w http.ResponseWriter, r *http.Request) {
 	enableCors(&w)
 	setJsonType(&w)
@@ -423,6 +451,7 @@ func main() {
 	http.HandleFunc("/api/v1/search", getSearch)
 	http.HandleFunc("/api/v1/trending", getTrending)
 	http.HandleFunc("/api/v1/instance/stats", getInstanceStats)
+	http.HandleFunc("/api/v1/randompost", getRandomPost)
 	http.HandleFunc("/api/v1/actor/stats", getActorStats)
 	http.HandleFunc("/api/v1/global/stats", getGlobalStats)
 	http.HandleFunc("/api/v1/global/graph", getGlobalGraph)
