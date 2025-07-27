@@ -37,6 +37,7 @@ INSERT INTO instances (endpoint, banned) VALUES
 	('twitiverse.com', true),
 	('my.dirtyhobby.xyz', true),
 	('threads.net', true),
+	('yandere.cc', true),
 	('bae.st', true);
 -- Alwaysbot instances
 INSERT INTO instances (endpoint, alwaysbot) VALUES
