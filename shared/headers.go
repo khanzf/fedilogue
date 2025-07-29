@@ -58,7 +58,8 @@ type AccountType struct {
 type RunningInstance struct {
 	Software         string      `json:"software"`
 	Version          string      `json:"version"`
-	Status           int         `json:"status"`
+	StatusCode       int         `json:"statuscode"`
+	StatusMessage    string      `json:"statusmessage"`
 	LastRun          string      `json:"lastrun"`
 	CaptureType      string      `json:"capturetype"`
 	Banned           bool        `json:"-"`
