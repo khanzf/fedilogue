@@ -6,13 +6,11 @@ import (
 	"net"
 	"net/http"
 	"time"
-
-	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 var staggeredStartChan chan bool
 
-func DoTries(o *shared.RunningInstance, req *http.Request) (*http.Response, error) {
+func DoTries(o *RunningInstance, req *http.Request) (*http.Response, error) {
 	var resp *http.Response
 	var err error
 
@@ -47,13 +45,13 @@ func BuildClient(endpoint string) http.Client {
 	return client
 }
 
-func GetRunner(endpoint string) (shared.RunningInstance, bool) {
+func GetRunner(endpoint string) (RunningInstance, bool) {
 	// Tests: TestGetRunnerNonExist, TestGetRunnerExists
 	ri_mutex.Lock()
 	o, exists := runninginstances[endpoint]
 
 	if exists == false {
-		o = shared.RunningInstance{}
+		o = RunningInstance{}
 		selectRet := pool.QueryRow(context.Background(), "SELECT banned, alwaysbot FROM instances WHERE endpoint = $1", endpoint)
 		err := selectRet.Scan(&o.Banned, &o.Alwaysbot)
 		if err != nil {
@@ -64,8 +62,8 @@ func GetRunner(endpoint string) (shared.RunningInstance, bool) {
 		} else {
 			logDebug("Building runner for: ", endpoint)
 			o.Client = BuildClient(endpoint)
-			o.Recentactivities = shared.NewUniqueFifo(10)
-			o.Recentactors = shared.NewUniqueFifo(10)
+			o.Recentactivities = NewUniqueFifo(10)
+			o.Recentactors = NewUniqueFifo(10)
 		}
 		runninginstances[endpoint] = o
 	}
@@ -74,7 +72,7 @@ func GetRunner(endpoint string) (shared.RunningInstance, bool) {
 	return o, exists
 }
 
-func UpdateRunner(endpoint string, o shared.RunningInstance) {
+func UpdateRunner(endpoint string, o RunningInstance) {
 	// Tests: None necessary
 	ri_mutex.Lock()
 	runninginstances[endpoint] = o
@@ -82,7 +80,7 @@ func UpdateRunner(endpoint string, o shared.RunningInstance) {
 }
 
 
-func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningInstance {
+func GetInstanceInfo(endpoint string, o RunningInstance) RunningInstance {
 	logDebug("GetInstanceInfo for ", endpoint)
 	wellknown_nodeinfo_uri := "https://" + endpoint + "/.well-known/nodeinfo"
 
@@ -106,7 +104,7 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 		return o
 	}
 
-	var wellknownnodeinfo shared.WellKnownNodeInfo
+	var wellknownnodeinfo WellKnownNodeInfo
 	err = json.NewDecoder(resp.Body).Decode(&wellknownnodeinfo)
 	if (err != nil) {
 		logDebug("GetInstanceInfo for ", endpoint, " Unable to decode " + wellknown_nodeinfo_uri)
@@ -149,7 +147,7 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 		return o
 	}
 
-	var actualnodeinfo shared.ActualNodeInfo
+	var actualnodeinfo ActualNodeInfo
 	err = json.NewDecoder(respActual.Body).Decode(&actualnodeinfo)
 	if (err != nil) {
 		logDebug("GetInstanceInfo for ", endpoint, " Unable to decode " + actual_nodeinfo_uri)
@@ -166,7 +164,7 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	return o
 }
 
-func LogInstance(endpoint string, o shared.RunningInstance) bool {
+func LogInstance(endpoint string, o RunningInstance) bool {
 	logDebug("LogInstance: ", endpoint)
 	selectRet := pool.QueryRow(context.Background(), "SELECT FROM instances WHERE endpoint = $1", endpoint)
 	err := selectRet.Scan()
@@ -214,11 +212,11 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		// Going forward, this might be merged into GetRunner
 		ri_mutex.Lock()
 		o, exists := runninginstances[newinstance]
-		if exists == false || o.StatusCode == shared.KEEPALIVE {
-			m := shared.RunningInstance{}
+		if exists == false || o.StatusCode == KEEPALIVE {
+			m := RunningInstance{}
 			m.Client = BuildClient(newinstance)
-			m.Recentactivities = shared.NewUniqueFifo(10)
-			m.Recentactors = shared.NewUniqueFifo(10)
+			m.Recentactivities = NewUniqueFifo(10)
+			m.Recentactors = NewUniqueFifo(10)
 			runninginstances[newinstance] = m
 			go StartInstance(newinstance)
 		}

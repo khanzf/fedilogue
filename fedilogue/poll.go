@@ -5,8 +5,6 @@ import (
 	"io/ioutil"
 	"net/http"
 	"time"
-
-	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 type ImageData struct {
@@ -45,8 +43,8 @@ type PostInfo struct {
 	Content   string `"json:content"`
 }
 
-func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
-	newactivities := make([]shared.ReportActivity, 0)
+func PollMastodonPleroma(endpoint string, o *RunningInstance) {
+	newactivities := make([]ReportActivity, 0)
 
 	min_id := ""
 
@@ -86,7 +84,7 @@ func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
 		m.LastRun = time.Now().Format(time.RFC3339)
 		resp, err := DoTries(o, req)
 		if err != nil {
-			m.StatusCode = shared.CLIENT_ISSUE
+			m.StatusCode = CLIENT_ISSUE
 			m.StatusMessage = "Unable to build client"
 			ri_mutex.Lock()
 			runninginstances[endpoint] = m
@@ -95,7 +93,7 @@ func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
 			return
 		}
 
-		if resp.StatusCode == shared.TOOMANYREQUESTS { // Short Delay, 30 seconds
+		if resp.StatusCode == TOOMANYREQUESTS { // Short Delay, 30 seconds
 			logWarn("Delaying "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
@@ -106,7 +104,7 @@ func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
 			ri_mutex.Unlock()
 			time.Sleep(time.Second * 30)
 			continue
-		} else if resp.StatusCode == shared.INTERNAL_ERROR { // Longer delay, 1 hour
+		} else if resp.StatusCode == INTERNAL_ERROR { // Longer delay, 1 hour
 			logWarn("Suspending "+endpoint+", gave status ", resp.StatusCode, ", 1 hour delay")
 			_, _ = ioutil.ReadAll(resp.Body)
 			resp.Body.Close() // Release as soon as done
@@ -133,7 +131,7 @@ func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
 		resp.Body.Close() // Release as soon as done
 		if err != nil {
 			if parsing_error > 5 {
-				m.StatusCode = shared.BAD_RESPONSE
+				m.StatusCode = BAD_RESPONSE
 				m.StatusMessage = "Unable to parse response, giving up"
 				ri_mutex.Lock()
 				runninginstances[endpoint] = m
@@ -145,7 +143,7 @@ func PollMastodonPleroma(endpoint string, o *shared.RunningInstance) {
 			time.Sleep(time.Second * 30)
 		}
 
-		m.StatusCode = shared.RUNNING
+		m.StatusCode = RUNNING
 		ri_mutex.Lock()
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()

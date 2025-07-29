@@ -1,3 +1,3 @@
-module git.farhan.codes/farhan/fedilogue/fedictl
+module gitlab.com/khanzf/fedilogue/fedictl
 
 go 1.23.5

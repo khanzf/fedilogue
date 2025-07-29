@@ -1,9 +1,8 @@
-module git.farhan.codes/farhan/fedilogue/fedilogue
+module gitlab.com/khanzf/fedilogue/fedilogue
 
 go 1.23.5
 
 require (
-	git.farhan.codes/farhan/fedilogue/shared v0.0.0-20250130021221-e9838cb933c6
 	github.com/go-fed/httpsig v1.1.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3

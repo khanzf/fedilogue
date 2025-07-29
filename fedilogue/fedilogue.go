@@ -10,11 +10,10 @@ import (
 	"time"
 
 	"github.com/microcosm-cc/bluemonday"
-	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 // Current instances
-var runninginstances map[string]shared.RunningInstance
+var runninginstances map[string]RunningInstance
 var ri_mutex = &sync.Mutex{}
 
 func startpprof() {
@@ -70,7 +69,7 @@ func StatusReport() {
 func main() {
 	// Initial Setup
 	logInit()
-	runninginstances = make(map[string]shared.RunningInstance)
+	runninginstances = make(map[string]RunningInstance)
 
 	getSettings()
 	go startpprof()

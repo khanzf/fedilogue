@@ -6,8 +6,6 @@ import (
 	"reflect"
 	"testing"
 	"time"
-
-	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 func TestBuildClient(t *testing.T) {
@@ -38,14 +36,14 @@ func TestGetRunnerNonExist(t *testing.T) {
 
 func TestGetRunnerExists(t *testing.T) {
 	defer func() {
-		runninginstances = map[string]shared.RunningInstance{}
+		runninginstances = map[string]RunningInstance{}
 	}()
 
-	want_o := shared.RunningInstance{}
+	want_o := RunningInstance{}
 	want_o.Client = BuildClient("some-non-existent-domain.tld")
-	want_o.Status = shared.KEEPALIVE
-	want_o.Recentactivities = shared.NewUniqueFifo(10)
-	want_o.Recentactors = shared.NewUniqueFifo(10)
+	want_o.Status = KEEPALIVE
+	want_o.Recentactivities = NewUniqueFifo(10)
+	want_o.Recentactors = NewUniqueFifo(10)
 	runninginstances["some-non-existent-domain.tld"] = want_o
 
 	want_exists := true

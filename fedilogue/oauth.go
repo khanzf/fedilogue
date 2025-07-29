@@ -8,8 +8,6 @@ import (
 	"io/ioutil"
 	"net/http"
 	"os"
-
-	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 type OAuth struct {
@@ -27,7 +25,7 @@ func (e *authError) Error() string {
 	return e.msg
 }
 
-func register_client(endpoint string, o *shared.RunningInstance) error {
+func register_client(endpoint string, o *RunningInstance) error {
 	requestBodymap, _ := json.Marshal(map[string]string{
 		"client_name":   "Tusky", // Hard-coded in for now...
 		"scopes":        "read write follow push",
@@ -92,7 +90,7 @@ func register_client(endpoint string, o *shared.RunningInstance) error {
 	return nil
 }
 
-func get_client(endpoint string, o *shared.RunningInstance) error {
+func get_client(endpoint string, o *RunningInstance) error {
 	var err error
 	client_file := "clients/" + endpoint
 	_, err = os.Stat(client_file)
@@ -127,7 +125,7 @@ func get_client(endpoint string, o *shared.RunningInstance) error {
 	return nil
 }
 
-func oauth_login(endpoint string, o *shared.RunningInstance, username string, password string) (OAuth, error) {
+func oauth_login(endpoint string, o *RunningInstance, username string, password string) (OAuth, error) {
 	authMap, err := json.Marshal(map[string]string{
 		"username":      username,
 		"password":      password,

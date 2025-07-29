@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
-	"git.farhan.codes/farhan/fedilogue/shared"
 )
 
 type MisskeyReply struct {
@@ -133,8 +132,8 @@ func StreamMisskey(endpoint string) {
 
 func StreamPleroma(endpoint string) {
 	wss_url := "wss://" + endpoint + "/api/v1/streaming/?stream=public"
-	var pleromaHeader shared.PleromaStreamHeader
-	var newactivity shared.ReportActivity
+	var pleromaHeader PleromaStreamHeader
+	var newactivity ReportActivity
 	var err error
 
 	for {
@@ -200,7 +199,7 @@ func StreamPleroma(endpoint string) {
 	}
 }
 
-func StreamMastodon(endpoint string, o *shared.RunningInstance) {
+func StreamMastodon(endpoint string, o *RunningInstance) {
 	stream_client := BuildClient(endpoint)
 
 	var retry bool
@@ -238,7 +237,7 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 			logDebug("Starting Mastodon stream loop for ", endpoint)
 			line := s.Text()
 			token := strings.SplitN(line, ":", 2)
-			var newactivity shared.ReportActivity
+			var newactivity ReportActivity
 			if len(token) != 2 {
 				continue
 			}

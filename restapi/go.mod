@@ -1,4 +1,4 @@
-module git.farhan.codes/farhan/fedilogue/restapi
+module gitlab.com/khanzf/fedilogue/restapi
 
 go 1.23.5
 
