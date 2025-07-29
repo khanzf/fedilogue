@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+	"io"
 
 	"github.com/go-echarts/go-echarts/v2/charts"
 	"github.com/go-echarts/go-echarts/v2/opts"
@@ -213,20 +214,23 @@ func getSearch(w http.ResponseWriter, r *http.Request) {
 		offsetKey = -1
 	}
 
+
+   queryString := "SELECT activities.id, activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' "
+
 	if exists_search && searchKey != "" {
 		if offsetKey == -1 {
-			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' WHERE activities.normalized_tsvector @@ plainto_tsquery($1) ORDER BY activities.id DESC LIMIT 10"
+			queryString = queryString + "WHERE activities.normalized_tsvector @@ plainto_tsquery($1) ORDER BY activities.identifiedat DESC LIMIT 10"
 			rows, err = pool.Query(context.Background(), queryString, searchKey)
 		} else {
-			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance, FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' WHERE activities.normalized_tsvector @@ plainto_tsquery($1) AND activities.id < $2 ORDER BY activities.id DESC LIMIT 10"
+			queryString = queryString + "WHERE activities.normalized_tsvector @@ plainto_tsquery($1) AND activities.id < $2 ORDER BY activities.identifiedat DESC LIMIT 10"
 			rows, err = pool.Query(context.Background(), queryString, searchKey, offsetKey)
 		}
 	} else {
 		if offsetKey == -1 {
-			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' ORDER BY activities.id DESC LIMIT 10"
+			queryString = queryString + "ORDER BY activities.identifiedat DESC LIMIT 10"
 			rows, err = pool.Query(context.Background(), queryString)
 		} else {
-			queryString := "SELECT activities.id, activities.document, actors.document, activities.instance FROM activities as activities INNER JOIN actors as actors ON activities.document->>'actor' = actors.document->>'id' AND activities.id < $1 ORDER BY activities.id DESC LIMIT 10"
+			queryString = queryString + "AND activities.id < $1 ORDER BY activities.identifiedat DESC LIMIT 10"
 			rows, err = pool.Query(context.Background(), queryString, offsetKey)
 		}
 	}
@@ -441,6 +445,29 @@ func getGlobalGraph(w http.ResponseWriter, r *http.Request) {
 	line.Render(w)
 }
 
+func getAdminStatus(w http.ResponseWriter, r *http.Request) {
+	enableCors(&w)
+	setJsonType(&w)
+
+	resp, err := http.Get("http://192.168.1.219:5555/api/v1/admin/status")
+	if err != nil {
+		fmt.Fprintf(w, "{\"status\":\"fail\",\"message\":\"Unable to connect to fedilogue instance\"}")
+		return
+	}
+
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if  err != nil {
+		fmt.Println("Error 2!");
+		fmt.Fprintf(w, "{\"status\":\"fail\",\"message\":\"Unable to read response\"}")
+		return
+	}
+
+	fmt.Println(body)
+	fmt.Fprintf(w, "%s", body)
+}
+
+
 func main() {
 	pool = getDbPool()
 
@@ -460,6 +487,7 @@ func main() {
 	http.HandleFunc("/api/v1/actor/stats", getActorStats)
 	http.HandleFunc("/api/v1/global/stats", getGlobalStats)
 	http.HandleFunc("/api/v1/global/graph", getGlobalGraph)
+	http.HandleFunc("/api/v1/admin/status", getAdminStatus)
 	log.Print("Starting HTTP inbox on port http://0.0.0.0:6431")
 	log.Fatal(http.ListenAndServe("0.0.0.0:6431", nil))
 }

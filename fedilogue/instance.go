@@ -64,7 +64,7 @@ func GetRunner(endpoint string) (shared.RunningInstance, bool) {
 		} else {
 			logDebug("Building runner for: ", endpoint)
 			o.Client = BuildClient(endpoint)
-			o.Status = shared.KEEPALIVE
+//			o.Status = shared.KEEPALIVE
 			o.Recentactivities = shared.NewUniqueFifo(10)
 			o.Recentactors = shared.NewUniqueFifo(10)
 		}
@@ -92,14 +92,16 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 
 	resp, err := DoTries(&o, req)
 	if err != nil {
-		o.Software = "Unsupported"
+		o.Software = "Unable to connect"
+		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	} else {
 		defer resp.Body.Close()
 	}
 
 	if resp.StatusCode != 200 {
-		o.Software = "Unsupported"
+		o.Software = "Cannot get nodeinfo"
+		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
 
@@ -107,14 +109,16 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	err = json.NewDecoder(resp.Body).Decode(&wellknownnodeinfo)
 	if (err != nil) {
 		logDebug("GetInstanceInfo for ", endpoint, " Unable to decode " + wellknown_nodeinfo_uri)
-		o.Software = "Unsupported"
+		o.Software = "Cannot decode node info"
+		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
 
 	// There can be multiple entries of /.well-known/nodeinfo entries, we want the last
 	length := len(wellknownnodeinfo.Links)
 	if length == 0 {
-		o.Software = "Unsupported"
+		o.Software = "Nodeinfo list empty"
+		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
 
@@ -126,7 +130,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	respActual, err := DoTries(&o, req)
 	if err != nil {
 		logDebug("GetInstanceInfo for ", endpoint, " unable to connect receive " + wellknown_nodeinfo_uri)
-		o.Software = "Unsupported"
+		o.Software = "Cannot retrieve nodeinfo"
+		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	} else {
 		defer respActual.Body.Close()
@@ -134,7 +139,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 
 	if respActual.StatusCode != 200 {
 		logDebug("GetInstanceInfo for ", endpoint, " Non-200 for " + wellknown_nodeinfo_uri)
-		o.Software = "Unsupported"
+		o.Software = "Nodeinfo returned non-200 code"
+		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
 
@@ -142,7 +148,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	err = json.NewDecoder(respActual.Body).Decode(&actualnodeinfo)
 	if (err != nil) {
 		logDebug("GetInstanceInfo for ", endpoint, " Unable to decode " + actual_nodeinfo_uri)
-		o.Software = "Unsupported"
+		o.Software = "Unable to decode nodeinfo"
+		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
 
@@ -235,14 +242,14 @@ func StartInstance(endpoint string) {
 	UpdateRunner(endpoint, o)
 	LogInstance(endpoint, o)
 
-	if o.Software == "pleroma" {
+	if o.Software == "pleroma" || o.Software == "akkoma" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
 		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
 		StreamPleroma(endpoint)
 	} else if o.Software == "mastodon" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
-		o.CaptureType = "Stream"
+		o.CaptureType = "Polling"
 		UpdateRunner(endpoint, o)
 		PollMastodonPleroma(endpoint, &o)
 	} else if o.Software == "misskey" {
@@ -251,6 +258,7 @@ func StartInstance(endpoint string) {
 		UpdateRunner(endpoint, o)
 		StreamMisskey(endpoint)
 	} else {
+		o.CaptureType = "Keep-Alive"
 		o.Status = 605
 		UpdateRunner(endpoint, o)
 		logConn("Unsupported endpoint " + endpoint)

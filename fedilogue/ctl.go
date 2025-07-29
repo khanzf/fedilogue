@@ -50,22 +50,23 @@ func cmdAdd(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "{}")
 }
 
-func cmdStatus(w http.ResponseWriter, r *http.Request) {
+func adminStatus(w http.ResponseWriter, r *http.Request) {
 	ri_mutex.Lock()
 	bytes, err := json.Marshal(runninginstances)
+	ri_mutex.Unlock()
 	if err != nil {
 		fmt.Println("Error happened", err)
+		fmt.Fprintf(w, "{\"status\":\"failure\",\"message\":\"" + "\"")
 	}
-	ri_mutex.Unlock()
 	fmt.Fprintf(w, (string(bytes)))
 }
 
 func startctl() {
 	ctlweb := http.NewServeMux()
 	ctlweb.HandleFunc("/follow", cmdFollow)
-	ctlweb.HandleFunc("/status", cmdStatus)
+	ctlweb.HandleFunc("/api/v1/admin/status", adminStatus)
 	ctlweb.HandleFunc("/add", cmdAdd)
 	log.Print("Starting HTTP inbox on port 127.0.0.1:5555")
-	log.Fatal(http.ListenAndServe("127.0.0.1:5555", ctlweb))
+	log.Fatal(http.ListenAndServe("0.0.0.0:5555", ctlweb))
 
 }

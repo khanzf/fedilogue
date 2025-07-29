@@ -75,7 +75,7 @@ func StreamMisskey(endpoint string) {
 			ri_mutex.Lock()
 			m := runninginstances[endpoint]
 			m.Status = shared.RUNNING
-			m.LastRun = "Streaming"
+			m.LastRun = time.Now().Format(time.RFC3339)
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
 
@@ -123,6 +123,11 @@ func StreamMisskey(endpoint string) {
 				logDebug("Misskey new URI ", newactivity, " from instance: ", endpoint)
 
 				go check_activity(newactivity)
+				ri_mutex.Lock()
+				m := runninginstances[endpoint]
+				m.LastRun = time.Now().Format(time.RFC3339)
+				runninginstances[endpoint] = m
+				ri_mutex.Unlock()
 			}
 			// Close the WebSocket connection.
 			ws.Close()
@@ -156,7 +161,7 @@ func StreamPleroma(endpoint string) {
 		ri_mutex.Lock()
 		m := runninginstances[endpoint]
 		m.Status = shared.RUNNING
-		m.LastRun = "Streaming"
+		m.LastRun = time.Now().Format(time.RFC3339)
 		runninginstances[endpoint] = m
 		ri_mutex.Unlock()
 
@@ -182,6 +187,11 @@ func StreamPleroma(endpoint string) {
 					break
 				}
 				go check_activity(newactivity.Uri)
+				ri_mutex.Lock()
+				m := runninginstances[endpoint]
+				m.LastRun = time.Now().Format(time.RFC3339)
+				runninginstances[endpoint] = m
+				ri_mutex.Unlock()
 				matchset := re.FindStringSubmatch(newactivity.Uri)
 				if matchset != nil {
 					newinstance := matchset[1]
