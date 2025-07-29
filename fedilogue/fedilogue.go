@@ -44,22 +44,22 @@ func StatusReport() {
 	other := 0
 	ri_mutex.Lock()
 	for i, o := range runninginstances {
-		logDebug("Software ", o.Software, " Status: ", o.Status, " instance ", i)
-		if o.Status == 200 {
+		logDebug("Software ", o.Software, " Status: ", o.StatusCode, " instance ", i)
+		if o.StatusCode == 200 {
 			running = running + 1
-		} else if o.Status == 607 { // Keepalive
+		} else if o.StatusCode == 607 { // Keepalive
 			keepalive = keepalive + 1
-		} else if o.Status == 605 { // Unsupported instance
+		} else if o.StatusCode == 605 { // Unsupported instance
 			unsupported = unsupported + 1
 		}
 
-		if o.Software == "mastodon" && o.Status == 200 {
+		if o.Software == "mastodon" && o.StatusCode == 200 {
 			mastodon = mastodon + 1
-		} else if o.Software == "pleroma" && o.Status == 200 {
+		} else if o.Software == "pleroma" && o.StatusCode == 200 {
 			pleroma = pleroma + 1
-		} else if o.Software == "misskey" && o.Status == 200 {
+		} else if o.Software == "misskey" && o.StatusCode == 200 {
 			misskey = misskey + 1
-		} else if o.Status == 200 {
+		} else if o.StatusCode == 200 {
 			other = other + 1
 		}
 	}

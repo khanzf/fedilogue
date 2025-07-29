@@ -64,7 +64,6 @@ func GetRunner(endpoint string) (shared.RunningInstance, bool) {
 		} else {
 			logDebug("Building runner for: ", endpoint)
 			o.Client = BuildClient(endpoint)
-//			o.Status = shared.KEEPALIVE
 			o.Recentactivities = shared.NewUniqueFifo(10)
 			o.Recentactors = shared.NewUniqueFifo(10)
 		}
@@ -92,7 +91,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 
 	resp, err := DoTries(&o, req)
 	if err != nil {
-		o.Software = "Unable to connect"
+		o.Software = "unknown"
+		o.StatusMessage = "No Node Information: 1"
 		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	} else {
@@ -100,7 +100,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	}
 
 	if resp.StatusCode != 200 {
-		o.Software = "Cannot get nodeinfo"
+		o.Software = "unknown"
+		o.StatusMessage = "No Node Information: 2"
 		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
@@ -109,7 +110,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	err = json.NewDecoder(resp.Body).Decode(&wellknownnodeinfo)
 	if (err != nil) {
 		logDebug("GetInstanceInfo for ", endpoint, " Unable to decode " + wellknown_nodeinfo_uri)
-		o.Software = "Cannot decode node info"
+		o.Software = "unknown"
+		o.StatusMessage = "No Node Information: 3"
 		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
@@ -117,7 +119,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	// There can be multiple entries of /.well-known/nodeinfo entries, we want the last
 	length := len(wellknownnodeinfo.Links)
 	if length == 0 {
-		o.Software = "Nodeinfo list empty"
+		o.Software = "unknown"
+		o.StatusMessage = "No Node Information: 4"
 		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
@@ -130,7 +133,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	respActual, err := DoTries(&o, req)
 	if err != nil {
 		logDebug("GetInstanceInfo for ", endpoint, " unable to connect receive " + wellknown_nodeinfo_uri)
-		o.Software = "Cannot retrieve nodeinfo"
+		o.Software = "unknown"
+		o.StatusMessage = "No Node Information: 5"
 		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	} else {
@@ -139,7 +143,8 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 
 	if respActual.StatusCode != 200 {
 		logDebug("GetInstanceInfo for ", endpoint, " Non-200 for " + wellknown_nodeinfo_uri)
-		o.Software = "Nodeinfo returned non-200 code"
+		o.Software = "unknown"
+		o.StatusMessage = "No Node Information: 6"
 		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
@@ -148,13 +153,15 @@ func GetInstanceInfo(endpoint string, o shared.RunningInstance) shared.RunningIn
 	err = json.NewDecoder(respActual.Body).Decode(&actualnodeinfo)
 	if (err != nil) {
 		logDebug("GetInstanceInfo for ", endpoint, " Unable to decode " + actual_nodeinfo_uri)
-		o.Software = "Unable to decode nodeinfo"
+		o.Software = "unknown"
+		o.StatusMessage = "No Node Information: 7"
 		o.LastRun = time.Now().Format(time.RFC3339)
 		return o
 	}
 
 	o.Software = actualnodeinfo.Software.Name
 	o.Version = actualnodeinfo.Software.Version
+	o.LastRun = time.Now().Format(time.RFC3339)
 
 	return o
 }
@@ -207,7 +214,7 @@ func CheckInstance(newinstance string, callerEndpoint string) {
 		// Going forward, this might be merged into GetRunner
 		ri_mutex.Lock()
 		o, exists := runninginstances[newinstance]
-		if exists == false || o.Status == shared.KEEPALIVE {
+		if exists == false || o.StatusCode == shared.KEEPALIVE {
 			m := shared.RunningInstance{}
 			m.Client = BuildClient(newinstance)
 			m.Recentactivities = shared.NewUniqueFifo(10)
@@ -259,7 +266,7 @@ func StartInstance(endpoint string) {
 		StreamMisskey(endpoint)
 	} else {
 		o.CaptureType = "Keep-Alive"
-		o.Status = 605
+		o.StatusCode = 605
 		UpdateRunner(endpoint, o)
 		logConn("Unsupported endpoint " + endpoint)
 	}

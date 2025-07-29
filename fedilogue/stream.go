@@ -72,13 +72,6 @@ func StreamMisskey(endpoint string) {
 			}
 			logDebug("Misskey websocket connection created: ", endpoint)
 
-			ri_mutex.Lock()
-			m := runninginstances[endpoint]
-			m.Status = shared.RUNNING
-			m.LastRun = time.Now().Format(time.RFC3339)
-			runninginstances[endpoint] = m
-			ri_mutex.Unlock()
-
 			// Send a message to the server.
 			err = ws.WriteMessage(websocket.TextMessage, misskeyrequeststream)
 			if err != nil {
@@ -123,8 +116,10 @@ func StreamMisskey(endpoint string) {
 				logDebug("Misskey new URI ", newactivity, " from instance: ", endpoint)
 
 				go check_activity(newactivity)
+
 				ri_mutex.Lock()
 				m := runninginstances[endpoint]
+				m.StatusMessage = "Streaming"
 				m.LastRun = time.Now().Format(time.RFC3339)
 				runninginstances[endpoint] = m
 				ri_mutex.Unlock()
@@ -158,13 +153,6 @@ func StreamPleroma(endpoint string) {
 			return
 		}
 
-		ri_mutex.Lock()
-		m := runninginstances[endpoint]
-		m.Status = shared.RUNNING
-		m.LastRun = time.Now().Format(time.RFC3339)
-		runninginstances[endpoint] = m
-		ri_mutex.Unlock()
-
 		for {
 			logDebug("Starting Pleroma Stream loop for ", endpoint)
 			_, p, err := ws.ReadMessage()
@@ -187,11 +175,14 @@ func StreamPleroma(endpoint string) {
 					break
 				}
 				go check_activity(newactivity.Uri)
+
 				ri_mutex.Lock()
 				m := runninginstances[endpoint]
 				m.LastRun = time.Now().Format(time.RFC3339)
+				m.StatusMessage = "Streaming"
 				runninginstances[endpoint] = m
 				ri_mutex.Unlock()
+
 				matchset := re.FindStringSubmatch(newactivity.Uri)
 				if matchset != nil {
 					newinstance := matchset[1]
@@ -241,13 +232,6 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 		}
 		defer resp.Body.Close()
 
-		ri_mutex.Lock()
-		m := runninginstances[endpoint]
-		m.Status = shared.RUNNING
-		m.LastRun = "Streaming"
-		runninginstances[endpoint] = m
-		ri_mutex.Unlock()
-
 		s := bufio.NewScanner(resp.Body)
 		var name string
 		for s.Scan() {
@@ -284,6 +268,13 @@ func StreamMastodon(endpoint string, o *shared.RunningInstance) {
 			}
 
 			go check_activity(newactivity.Uri)
+
+			ri_mutex.Lock()
+			m := runninginstances[endpoint]
+			m.LastRun = time.Now().Format(time.RFC3339)
+			m.StatusMessage = "Streaming"
+			runninginstances[endpoint] = m
+			ri_mutex.Unlock()
 
 			matchset := re.FindStringSubmatch(newactivity.Uri)
 			if matchset != nil {
