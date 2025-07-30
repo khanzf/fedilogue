@@ -117,10 +117,14 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 			continue
 		} else if resp.StatusCode != 200 { // Crash
 			logErr("Terminating "+endpoint+", gave status ", resp.StatusCode)
-			_, _ = ioutil.ReadAll(resp.Body)
+			errorString, err := ioutil.ReadAll(resp.Body)
+			if err == nil {
+				m.StatusMessage = string(errorString)
+			} else {
+				m.StatusMessage = "Unknown status, giving up"
+			}
 			resp.Body.Close() // Release as soon as done
 			m.StatusCode = resp.StatusCode
-			m.StatusMessage = "Unknown status, giving up"
 			ri_mutex.Lock()
 			runninginstances[endpoint] = m
 			ri_mutex.Unlock()
@@ -162,6 +166,12 @@ func PollMastodonPleroma(endpoint string, o *RunningInstance) {
 				go CheckInstance(newinstance, endpoint)
 			}
 		}
+
+		m, _ = GetRunner(endpoint)
+		m.LastRun = time.Now().Format(time.RFC3339)
+		m.StatusMessage = "Polling"
+		UpdateRunner(endpoint, m)
+
 		time.Sleep(time.Second * 10)
 	}
 }

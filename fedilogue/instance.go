@@ -243,23 +243,25 @@ func StartInstance(endpoint string) {
 		return // banned instance
 	}
 
+	if len(endpoint) > 32 {
+		logInfo("Ignoring long instance name: ", endpoint)
+		return // Do not add an instance greater than 32 characters cuz its probably a troll instance
+	}
+
 	o = GetInstanceInfo(endpoint, o)
 	UpdateRunner(endpoint, o)
 	LogInstance(endpoint, o)
 
 	if o.Software == "pleroma" || o.Software == "akkoma" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
-		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
 		StreamPleroma(endpoint)
 	} else if o.Software == "mastodon" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
-		o.CaptureType = "Polling"
 		UpdateRunner(endpoint, o)
 		PollMastodonPleroma(endpoint, &o)
-	} else if o.Software == "misskey" {
+	} else if o.Software == "misskey" || o.Software == "sharkey" {
 		logConn("Starting " + endpoint + " as " + o.Software + " " + o.Version)
-		o.CaptureType = "Stream"
 		UpdateRunner(endpoint, o)
 		StreamMisskey(endpoint)
 	} else {

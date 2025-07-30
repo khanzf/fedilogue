@@ -11,7 +11,6 @@ import (
 func cmdFollow(w http.ResponseWriter, r *http.Request) {
 	body, err := ioutil.ReadAll(r.Body)
 	if err != nil {
-		fmt.Println(err)
 		return
 	}
 	defer r.Body.Close()
@@ -19,7 +18,6 @@ func cmdFollow(w http.ResponseWriter, r *http.Request) {
 	var followtarget interface{}
 	err = json.Unmarshal(body, &followtarget)
 	if err != nil {
-		fmt.Println(err)
 		return
 	}
 
@@ -32,7 +30,6 @@ func cmdFollow(w http.ResponseWriter, r *http.Request) {
 func cmdAdd(w http.ResponseWriter, r *http.Request) {
 	body, err := ioutil.ReadAll(r.Body)
 	if err != nil {
-		fmt.Println(err)
 		return
 	}
 	defer r.Body.Close()
@@ -40,7 +37,6 @@ func cmdAdd(w http.ResponseWriter, r *http.Request) {
 	var addtarget interface{}
 	err = json.Unmarshal(body, &addtarget)
 	if err != nil {
-		fmt.Println(err)
 		return
 	}
 
@@ -55,7 +51,6 @@ func adminStatus(w http.ResponseWriter, r *http.Request) {
 	bytes, err := json.Marshal(runninginstances)
 	ri_mutex.Unlock()
 	if err != nil {
-		fmt.Println("Error happened", err)
 		fmt.Fprintf(w, "{\"status\":\"failure\",\"message\":\"" + "\"")
 	}
 	fmt.Fprintf(w, (string(bytes)))

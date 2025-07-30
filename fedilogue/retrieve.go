@@ -288,11 +288,16 @@ func check_actor(uri string) *ActorJson {
 		actorjson.bot = o.Alwaysbot // default on host's classification
 	}
 
+
 	_, err = pool.Exec(context.Background(), "INSERT INTO actors (document, instance, bot) VALUES($1, $2, $3) ON CONFLICT DO NOTHING", jsondocument, actorjson.instance, bot)
 	if err != nil {
 		logWarn("Error inserting ", uri, " into `actors`: ", err)
 		return nil // Unable to insert actor
 	}
+
+	o, _ = GetRunner(actorjson.instance)
+	o.PostCount = o.PostCount + 1
+	UpdateRunner(actorjson.instance, o)
 
 	o.Recentactors.Mu.Lock()
 	o.Recentactors.Add(uri, actorjson)

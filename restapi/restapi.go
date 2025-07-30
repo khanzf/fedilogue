@@ -449,7 +449,7 @@ func getAdminStatus(w http.ResponseWriter, r *http.Request) {
 	enableCors(&w)
 	setJsonType(&w)
 
-	resp, err := http.Get("http://192.168.1.219:5555/api/v1/admin/status")
+	resp, err := http.Get("http://fedilogue:5555/api/v1/admin/status")
 	if err != nil {
 		fmt.Fprintf(w, "{\"status\":\"fail\",\"message\":\"Unable to connect to fedilogue instance\"}")
 		return
@@ -463,7 +463,6 @@ func getAdminStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Println(body)
 	fmt.Fprintf(w, "%s", body)
 }
 
